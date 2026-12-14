@@ -81,7 +81,7 @@ Also at [ahouseofbards.github.io/Bonfire](https://ahouseofbards.github.io/Bonfir
 - [Developer API](docs/developer-api.md)
 - [API reference](docs/api.html)
 
-Bonfire is written with assistance from artificial intelligence models, but is still primarily built, tested and maintained by me, Bards.
+Bonfire is written with assistance from artificial intelligence models, but is still primarily built, tested and maintained by me, Bards, and PizzaThatCodes.
 
 ## License
 

@@ -9,6 +9,13 @@ See [docs/beta-channel.md](docs/beta-channel.md).
 
 ---
 
+## 2.1.4  — 2026-12-14
+
+**Changed**
+
+- The default Bonfire theme has a calmer look: a flat dark background, a muted brass accent and Inter, with squircle profile pictures and no glows.
+- The admin dashboard's accent now matches the default theme.
+
 ## 2.1.3  — 2026-12-08
 
 **Added**

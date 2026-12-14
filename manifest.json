@@ -5,7 +5,7 @@
     "name": "Bonfire",
     "description": "Profiles for Jellyfin. One account holds several people, each with their own watch history, library access and parental controls.",
     "overview": "Multi-user profile switching for Jellyfin.",
-    "owner": "AHouseOfBards",
+    "owner": "AHouseOfBards, PizzaThatCodes",
     "imageUrl": "https://raw.githubusercontent.com/AHouseOfBards/Bonfire/main/images/icon.jpg",
     "versions": [
       {
