@@ -1,0 +1,191 @@
+using System;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Jellyfin.Profiles.Configuration;
+using MediaBrowser.Controller.Library;
+using Microsoft.Extensions.Logging;
+
+namespace Jellyfin.Profiles.Auth
+{
+    /// <summary>
+    /// Replaces a sub-profile's system username with the name its household gave it, in the
+    /// two responses that tell a client who it is.
+    ///
+    /// <para><b>Why <c>/Users/Public</c> was not enough.</b> Renaming only the sign-in list
+    /// worked until the profile was used, then reverted. Android TV keeps its own copy of every
+    /// account it has signed into, and the stored copy wins:</para>
+    ///
+    /// <code>
+    /// val storedUserIds = storedUsers.map { it.id }
+    /// val publicUsers = serverUserRepository.getPublicServerUsers(server)
+    ///     .filterNot { it.id in storedUserIds }
+    /// </code>
+    ///
+    /// <para>and the card paints <c>user.name</c> from that copy. <c>authenticateFinish</c>
+    /// writes it from the account's real DTO (<c>getCurrentUser()</c> on a token restore, or
+    /// the authentication response on a PIN login), and neither was rewritten. So the friendly
+    /// name lasted until the first sign-in: <c>BardFamily</c> read "family" on the test
+    /// television while <c>Bard_test</c>, already signed into there, did not.</para>
+    ///
+    /// <para><b>Why not rename the account.</b> The system username is
+    /// <c>&lt;master&gt;_&lt;name&gt;</c> so two households on one server can both have a
+    /// "kids", and the switcher, audit log, Jellyfin's dashboard and device records all show it.
+    /// Only what a client is told about itself changes.</para>
+    ///
+    /// <para><b>Every uncertain case returns null</b>, leaving Jellyfin's bytes as they are.
+    /// Every client depends on these endpoints, and a half-rewritten body is worse than an
+    /// unfriendly name.</para>
+    /// </summary>
+    public static class ProfileNameRewriter
+    {
+        /// <summary>
+        /// The name a household gave this profile, or null if there is none, it is a master, or
+        /// Bonfire does not know the account.
+        /// </summary>
+        public static string? FriendlyNameFor(PluginConfiguration? config, Guid userId)
+        {
+            if (config?.Mappings == null || userId == Guid.Empty) return null;
+
+            var row = config.Mappings.FirstOrDefault(m =>
+                m.ProfileUserId == userId
+                && m.MasterUserId != userId              // a master keeps its real username
+                && !string.IsNullOrWhiteSpace(m.ProfileName));
+
+            return row?.ProfileName;
+        }
+
+        /// <summary>
+        /// Put after a profile's name on a sign-in screen when the name is another account's username.
+        /// A zero-width space: invisible, and not whitespace to the trim of Kotlin, Swift, .NET or
+        /// JavaScript, so the app sends it back as part of the name.
+        ///
+        /// <para><b>Why it is needed.</b> An app types the tile's name into the username field, and
+        /// Jellyfin's <c>AuthenticateUser</c> looks that up as a username (exact, ignoring case) before
+        /// asking any provider. A "test" tile on a server with a "test" account signed in as that
+        /// account: the profile never opened and each wrong PIN counted against the other account. With
+        /// the marker no username matches, so Jellyfin hands the name to Bonfire's provider, which takes
+        /// the marker off (<see cref="StripClashMarker"/>). Until 2.0.1 the tile showed the system
+        /// username instead (R-1336), and profile names that matched a username were refused.</para>
+        ///
+        /// <para>Not U+FEFF: JavaScript's <c>trim()</c> removes it. Not U+2060: fewer fonts carry it,
+        /// and a font without it draws a box.</para>
+        /// </summary>
+        internal const string ClashMarker = "​";
+
+        /// <summary>
+        /// The name a client should be told for this profile: its household's name, with
+        /// <see cref="ClashMarker"/> after it when that is another account's username. Null when it
+        /// should keep its system username: not a profile, or the lookup failed (a plainer tile, never
+        /// one that signs in as somebody else).
+        /// </summary>
+        public static string? SignInNameFor(PluginConfiguration? config, Guid userId, IUserManager? users)
+        {
+            var friendly = FriendlyNameFor(config, userId)?.Trim();
+            if (string.IsNullOrEmpty(friendly) || users == null) return null;
+
+            try
+            {
+                var other = users.GetUserByName(friendly);
+                if (other == null || other.Id == userId) return friendly;
+
+                var marked = friendly + ClashMarker;
+                var again = users.GetUserByName(marked);
+                return again == null || again.Id == userId ? marked : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>A typed name without the <see cref="ClashMarker"/> a sign-in screen put after it.</summary>
+        public static string? StripClashMarker(string? typed)
+            => typed != null && typed.EndsWith(ClashMarker, StringComparison.Ordinal)
+                ? typed.Substring(0, typed.Length - ClashMarker.Length)
+                : typed;
+
+        /// <summary>
+        /// The rewritten body, or null to leave the response untouched.
+        /// <para>
+        /// Handles a bare <c>UserDto</c> (<c>GET /Users/Me</c>) and an <c>AuthenticationResult</c>
+        /// with the user under <c>User</c> (<c>POST /Users/AuthenticateByName</c>).
+        /// </para>
+        /// </summary>
+        public static byte[]? Rewrite(
+            byte[] produced,
+            string? responseContentType,
+            PluginConfiguration? config,
+            IUserManager? users,
+            ILogger logger)
+        {
+            if (config == null || !config.EnableClientProfileList) return null;
+            if (produced == null || produced.Length == 0) return null;
+
+            JsonNode? root;
+            try
+            {
+                root = JsonNode.Parse(Encoding.UTF8.GetString(produced));
+            }
+            catch (JsonException)
+            {
+                // Not JSON we can read (an error page, a redirect body). Not worth a warning on
+                // an endpoint this busy.
+                return null;
+            }
+
+            if (root is not JsonObject obj) return null;
+
+            // The user is either this object or nested one level down.
+            var target = Pick(obj, "User", "user") as JsonObject ?? obj;
+
+            var idText = Text(target, "Id", "id");
+            if (string.IsNullOrEmpty(idText) || !Guid.TryParse(idText, out var userId)) return null;
+
+            // The same name the sign-in list showed, marker included. A saved sign-in keeps the name
+            // from this response and types it next time, so a plain "test" here would undo the marker.
+            var friendly = SignInNameFor(config, userId, users);
+            if (friendly == null) return null;
+
+            var nameKey = target["Name"] != null ? "Name" : target["name"] != null ? "name" : null;
+            if (nameKey == null) return null;
+
+            // A Name that is not a string is not ours to interpret, as in Text().
+            if (target[nameKey] is not JsonValue nameValue || !nameValue.TryGetValue<string>(out var was)) return null;
+            if (string.Equals(was, friendly, StringComparison.Ordinal)) return null;
+
+            target[nameKey] = friendly;
+
+            logger.LogDebug(
+                "ProfilesPlugin: told a client its profile is called {Friendly} rather than {System}.",
+                friendly, was);
+
+            return Encoding.UTF8.GetBytes(root.ToJsonString());
+        }
+
+        private static JsonNode? Pick(JsonObject obj, params string[] keys)
+            => keys.Select(k => obj[k]).FirstOrDefault(v => v != null);
+
+        private static string? Text(JsonObject obj, params string[] keys)
+        {
+            foreach (var key in keys)
+            {
+                var node = obj[key];
+                if (node == null) continue;
+
+                try
+                {
+                    return node.GetValue<string>();
+                }
+                catch (InvalidOperationException)
+                {
+                    // Present but not a string. Not ours to interpret.
+                    return null;
+                }
+            }
+
+            return null;
+        }
+    }
+}

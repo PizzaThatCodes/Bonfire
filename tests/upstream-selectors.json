@@ -1,0 +1,282 @@
+{
+  "_comment": [
+    "Every DOM selector Bonfire's injection code aims at something it does not own.",
+    "",
+    "This file is the memory rule 'read the actual component before touching an injection",
+    "selector' turned into something a machine checks. tests/js/selectors.test.js fails on",
+    "any selector used by an injection function that is not listed here, so a new one",
+    "cannot be added without someone recording what it was verified against.",
+    "",
+    "status:",
+    "  ours     - an element Bonfire itself creates",
+    "  generic  - a bare tag or attribute with no upstream dependency",
+    "  runtime  - rendered by a dependency at runtime (MUI), so it is absent from",
+    "             jellyfin-web's source and grepping for it there proves nothing",
+    "  theme    - deliberately aimed at third-party skins, not at stock jellyfin-web",
+    "  upstream - present in jellyfin-web, in the file named by 'source'",
+    "  dead     - aimed at stock jellyfin-web and NOT present in it",
+    "",
+    "Refresh the upstream/dead verdicts with: node tests/js/selectors.verify.js",
+    "(that one needs network; the test does not)."
+  ],
+  "verifiedAgainst": "jellyfin/jellyfin-web@release-10.11.z",
+  "verifiedOn": "2026-08-28",
+  "selectors": [
+    {
+      "selector": "#app-user-menu",
+      "status": "upstream",
+      "source": "src/components/toolbar/AppUserMenu.tsx"
+    },
+    {
+      "selector": "#app-user-menu .MuiBackdrop-root",
+      "status": "runtime",
+      "source": "@mui/material/Modal"
+    },
+    {
+      "selector": "#myPreferencesMenuPage",
+      "status": "upstream",
+      "source": "src/apps/experimental/AppOverrides.scss"
+    },
+    {
+      "selector": "#profiles-floating-bubble",
+      "status": "ours"
+    },
+    {
+      "selector": "#profiles-gate-overlay",
+      "status": "ours"
+    },
+    {
+      "selector": "#profiles-preferences-menu-item",
+      "status": "ours"
+    },
+    {
+      "selector": "#profiles-user-menu-item",
+      "status": "ours"
+    },
+    {
+      "selector": "#profiles-userprofile-switch-btn",
+      "status": "ours"
+    },
+    {
+      "selector": "#userProfilePage",
+      "status": "upstream",
+      "source": "src/apps/stable/routes/user/userprofile.tsx"
+    },
+    {
+      "selector": ".MuiListItemIcon-root",
+      "status": "runtime",
+      "source": "@mui/material/ListItemIcon"
+    },
+    {
+      "selector": ".MuiListItemText-primary",
+      "status": "runtime",
+      "source": "@mui/material/ListItemText"
+    },
+    {
+      "selector": ".MuiListItemText-root",
+      "status": "runtime",
+      "source": "@mui/material/ListItemText"
+    },
+    {
+      "selector": ".MuiModal-root .MuiBackdrop-root",
+      "status": "runtime",
+      "source": "@mui/material/Modal"
+    },
+    {
+      "selector": ".btnExitVideo",
+      "status": "dead",
+      "note": "Playback detection in checkRoute. Not in the video controller, its markup, its stylesheet, or the html video player. Harmless where it is — one more class in a list the engine resolves from the class index — but it is not doing anything.",
+      "trackedBy": "P3-2"
+    },
+    {
+      "selector": ".btnLogout",
+      "status": "upstream",
+      "source": "src/apps/stable/routes/user/settings/index.tsx"
+    },
+    {
+      "selector": ".headerButton:not(#profiles-floating-bubble)",
+      "status": "upstream",
+      "source": "src/scripts/libraryMenu.js",
+      "note": "Strategy B in _searchForHeaderContainer. Every header button upstream carries the bare headerButton class alongside its specific one — \"headerCastButton castButton headerButton headerButtonRight\" — so this matches the same elements [class*=\"headerButton\"] did while letting the engine use the class index instead of walking the document."
+    },
+    {
+      "selector": ".headerRight",
+      "status": "upstream",
+      "source": "src/scripts/libraryMenu.js"
+    },
+    {
+      "selector": ".headerUserButton",
+      "status": "upstream",
+      "source": "src/scripts/libraryMenu.js",
+      "note": "The account button in Jellyfin’s header. _insertBeforeUserBtn asked for .headerButton-user, .btnCurrentUser and .headerButtonUser, none of which exists, so it always fell through to lastElementChild and never once inserted before the user button it is named for."
+    },
+    {
+      "selector": ".headerUserButtonRound",
+      "status": "upstream",
+      "source": "src/scripts/libraryMenu.js",
+      "note": "The rounded-avatar variant: \"headerButton headerButtonRight paper-icon-button-light headerUserButtonRound\"."
+    },
+    {
+      "selector": ".jellyfinHeader",
+      "status": "theme",
+      "note": "ElegantFin and similar."
+    },
+    {
+      "selector": ".jpf-trap-surface",
+      "status": "ours",
+      "note": "Added to every dialog Bonfire builds. Replaced [id^=\"profiles-\"][id$=\"-dialog\"] in TRAP_SURFACE_SELECTOR: two unqualified attribute selectors that walked the whole document on every keydown and focusin anywhere in Jellyfin. A class keeps the property that made the id pattern attractive — it travels with the element, so there is no lifecycle bookkeeping to get wrong."
+    },
+    {
+      "selector": ".listItemBodyText",
+      "status": "upstream",
+      "source": "src/apps/stable/routes/user/settings/index.tsx"
+    },
+    {
+      "selector": ".listItemIcon",
+      "status": "upstream",
+      "source": "src/apps/stable/routes/user/settings/index.tsx"
+    },
+    {
+      "selector": ".mainAnimatedPage.hide",
+      "status": "upstream",
+      "source": "src/components/viewContainer.js",
+      "note": "A page kept in the DOM but not shown. loadView adds mainAnimatedPage to every view and keeps pageContainerCount (3) of them; beforeAnimate hides the rest with classList.add('hide'). checkRoute uses it so an OSD left behind by the player does not count as playback (#48). Same in master (12.0)."
+    },
+    {
+      "selector": ".osdControls",
+      "status": "upstream",
+      "source": "src/controllers/playback/video/index.html"
+    },
+    {
+      "selector": ".padded-left",
+      "status": "upstream",
+      "source": "src/apps/stable/routes/user/userprofile.tsx"
+    },
+    {
+      "selector": ".page",
+      "status": "upstream",
+      "source": "src/styles/librarybrowser.scss",
+      "note": "Was recorded against src/apps/dashboard/AppOverrides.scss, which contains only \"pages\". Real definition is the \"> .page\" rule."
+    },
+    {
+      "selector": ".readOnlyContent",
+      "status": "upstream",
+      "source": "src/apps/stable/routes/user/userprofile.tsx"
+    },
+    {
+      "selector": ".skinHeader",
+      "status": "upstream",
+      "source": "src/apps/experimental/routes/home.tsx"
+    },
+    {
+      "selector": ".upNextContainer",
+      "status": "upstream",
+      "source": "src/controllers/playback/video/index.html"
+    },
+    {
+      "selector": ".userProfilePage",
+      "status": "upstream",
+      "source": "src/apps/stable/routes/user/userprofile.tsx"
+    },
+    {
+      "selector": ".userSection .btnLogout",
+      "status": "upstream",
+      "source": "src/apps/stable/routes/user/settings/index.tsx",
+      "note": "Both halves are in this one file — it is the only place upstream where they co-occur, which is what makes the descendant selector meaningful."
+    },
+    {
+      "selector": ".videoOsdBottom",
+      "status": "upstream",
+      "source": "src/controllers/playback/video/index.html",
+      "note": "Playback detection in checkRoute. Also in src/styles/videoosd.scss."
+    },
+    {
+      "selector": "[aria-controls=\"app-user-menu\"]",
+      "status": "upstream",
+      "source": "src/components/toolbar/UserMenuButton.tsx",
+      "note": "The account button in the modern toolbar, which is where the switcher goes when the legacy header is hidden. components/toolbar/UserMenuButton.tsx renders <IconButton aria-controls={ID} aria-haspopup='true'> where ID is the 'app-user-menu' exported by AppUserMenu.tsx — the same contract the #app-user-menu entry above verifies, and byte-identical in 10.11 and 12.0. Named rather than found by geometry: the first attempt let the geometric fallback place the button and it landed in a different slot on every other load, because React fills that toolbar progressively and 'rightmost button' answers whatever had rendered by then. An exact-match attribute selector can use an index; it is the [class*=] kind that cannot."
+    },
+    {
+      "selector": "[class*=\"skinHeader\"]",
+      "status": "theme",
+      "note": "Substring match for skins that rename the header. Deliberate, and it is why the fast path failing is survivable."
+    },
+    {
+      "selector": "[class*=\"topBar\"]",
+      "status": "theme",
+      "note": "Same, for skins using a topBar naming."
+    },
+    {
+      "selector": ".localUsers [data-userid]",
+      "status": "upstream",
+      "source": "src/apps/dashboard/routes/users/index.tsx",
+      "note": "Dashboard -> Users. The list is div.localUsers (users/index.tsx, release-10.11.z and master); each card carries data-userid (src/components/dashboard/users/UserCardBox.tsx, both branches). Written into a stylesheet by _applyHiddenProfiles with the id added to the attribute."
+    },
+    {
+      "selector": "[data-testid=\"LogoutIcon\"]",
+      "status": "runtime",
+      "source": "@mui/icons-material/Logout",
+      "note": "AppUserMenu.tsx imports Logout from @mui/icons-material and renders <Logout />; MUI stamps data-testid=\"LogoutIcon\" on it. Absent from jellyfin-web source but present at runtime. Checked FIRST, before any text match, because issue #14 arrived with a Polish screenshot."
+    },
+    {
+      "selector": "[id^=\"profiles-\"][id$=\"-dialog\"]",
+      "status": "ours",
+      "note": "Two unqualified attribute selectors. P3-3 replaces this with a tracked list."
+    },
+    {
+      "selector": "[role=\"menuitem\"]",
+      "status": "runtime",
+      "source": "@mui/material/MenuItem"
+    },
+    {
+      "selector": "a",
+      "status": "generic"
+    },
+    {
+      "selector": "a[href]",
+      "status": "generic"
+    },
+    {
+      "selector": "a[role=\"button\"]",
+      "status": "generic"
+    },
+    {
+      "selector": "a[role=\"button\"]:not(#profiles-floating-bubble)",
+      "status": "generic"
+    },
+    {
+      "selector": "button",
+      "status": "generic"
+    },
+    {
+      "selector": "button:not(#profiles-floating-bubble)",
+      "status": "generic",
+      "note": "Geometric header fallback: any button except our own, so the bubble cannot anchor to itself."
+    },
+    {
+      "selector": "div",
+      "status": "generic"
+    },
+    {
+      "selector": "form",
+      "status": "generic"
+    },
+    {
+      "selector": "li.MuiMenuItem-root",
+      "status": "runtime",
+      "source": "@mui/material/MenuItem"
+    },
+    {
+      "selector": "nav",
+      "status": "generic"
+    },
+    {
+      "selector": "span",
+      "status": "generic"
+    },
+    {
+      "selector": "ul",
+      "status": "generic"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Two runtimes, one source. Jellyfin 10.11.x runs on .NET 9 and 12.0 runs on .NET 10,
+         and a net9 assembly does load on the .NET 10 runtime — that is what 1.6.0.1 through
+         1.6.1 shipped and it is confirmed working on a live 12.0 server. But that is the
+         runtime being tolerant, not a promise, so net10.0 is built and tested alongside it
+         and is ready the day it is needed.
+         net9.0 is still what ships: it is the only one of the two that serves BOTH servers,
+         so one artefact and one manifest entry covers everybody. See the packaging step in
+         release.yml, which names net9.0 deliberately. -->
+    <TargetFrameworks>net9.0;net10.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Jellyfin.Profiles</AssemblyName>
+    <RootNamespace>Jellyfin.Profiles</RootNamespace>
+    <Version>2.1.3</Version>
+    <!-- Jellyfin requires a purely numeric assembly version, so any pre-release label lives
+         here instead. The plugin reports this string in the API and the dashboard badge, and
+         the settings page shows a pre-release notice whenever it matches -beta/-alpha/-rc.
+         STABLE RELEASE: no suffix. Append "-beta" here (and only here) to mark a build as
+         pre-release; nothing else needs changing. -->
+    <InformationalVersion>2.1.3</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Jellyfin.Controller" Version="10.11.5">
+      <PrivateAssets>all</PrivateAssets>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+    <PackageReference Include="Jellyfin.Model" Version="10.11.5">
+      <PrivateAssets>all</PrivateAssets>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+    <PackageReference Include="Jellyfin.Common" Version="10.11.5">
+      <PrivateAssets>all</PrivateAssets>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+    <!-- JsonDefaults, so anything we add to a Jellyfin API response is serialized by
+         Jellyfin's own rules rather than System.Text.Json's defaults. Its nine converters
+         are not decoration: without them enums become integers and Guids grow dashes, and
+         a client that parses one of those crashes. Byte-identical between 10.11 and 12.0,
+         and runtime-excluded like the rest — the server supplies its own copy. -->
+    <PackageReference Include="Jellyfin.Extensions" Version="10.11.5">
+      <PrivateAssets>all</PrivateAssets>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- The SDK globs **/*.cs, so anything under these would be compiled into the plugin.
+       tests\ and tools\ hold standalone projects; without this the plugin build picks up
+       their Program.cs files and fails on duplicate assembly attributes. -->
+  <ItemGroup>
+    <Compile Remove="scratch\**" />
+    <EmbeddedResource Remove="scratch\**" />
+    <None Remove="scratch\**" />
+    <Compile Remove="tests\**" />
+    <EmbeddedResource Remove="tests\**" />
+    <None Remove="tests\**" />
+    <Compile Remove="tools\**" />
+    <EmbeddedResource Remove="tools\**" />
+    <None Remove="tools\**" />
+    <!-- Compiled through the Import below, which links each file under its own name. The
+         default glob would add every file a second time. -->
+    <Compile Remove="Campground.Shared\**" />
+    <None Remove="Campground.Shared\**" />
+  </ItemGroup>
+
+  <!-- Campground.Shared, the library every Campground plugin compiles in as internal code.
+       A vendored copy: refresh it with tools/vendor-shared.sh in Campground-Coordination,
+       never by editing it here (CI checks the hashes in campground-shared.json). Bonfire
+       uses it for index.html, so the plugins share one middleware and one copy of each tag. -->
+  <Import Project="Campground.Shared\Campground.Shared.props" />
+
+  <ItemGroup>
+    <EmbeddedResource Include="Web/profilesDashboard.html" />
+    <EmbeddedResource Include="Web/profiles.js" />
+    <!-- Spliced into profiles.js as it is served, by ProfilesController.PublishStyles.
+         A real .css file rather than a template literal inside the script: that is what
+         makes the 1.5.2 failure impossible at the language level. -->
+    <EmbeddedResource Include="Web/styles.css" />
+    <EmbeddedResource Include="Web/i18n/*.json" />
+    <!-- The built-in themes (docs/themes.md), their fonts and pattern pictures. Named
+         explicitly so a theme id with a hyphen keeps it. See ThemeCatalog. -->
+    <EmbeddedResource Include="Web/themes/*.json" LogicalName="Jellyfin.Profiles.Themes.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Web/themes/patterns/*.svg" LogicalName="Jellyfin.Profiles.Themes.Patterns.%(Filename)%(Extension)" />
+    <!-- The fonts Bonfire serves (fonts.json), and the SIL Open Font License each comes with,
+         which has to travel with the font. -->
+    <EmbeddedResource Include="Web/themes/fonts/*.woff2" LogicalName="Jellyfin.Profiles.Themes.Fonts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Web/themes/fonts/*.txt" LogicalName="Jellyfin.Profiles.Themes.Fonts.%(Filename)%(Extension)" />
+    <!-- The starter avatars (StarterAvatars.cs) and their licence. Named explicitly: the
+         default manifest name would mangle the hyphen in the folder and in polar-bear. -->
+    <EmbeddedResource Include="Web/starter-avatars/*.webp" LogicalName="Jellyfin.Profiles.StarterAvatars.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Web/starter-avatars/LICENSE.txt" LogicalName="Jellyfin.Profiles.StarterAvatars.LICENSE.txt" />
+  </ItemGroup>
+
+</Project>

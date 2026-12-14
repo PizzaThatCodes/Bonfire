@@ -1,0 +1,2980 @@
+/* Bonfire's client stylesheet.
+
+   This used to live in a JavaScript template literal. A code comment with two backticks
+   closed the literal early: the file still parsed (node --check passed) but threw three
+   calls into startup. 1.5.2 and 1.5.3-beta shipped dead that way.
+
+   ProfilesController.PublishStyles embeds this file and splices it into the served
+   script as an escaped JSON string, so nothing in here can affect the surrounding
+   JavaScript. Backticks are fine. */
+/* ── Tokens no theme sets ─────────────────────────────────────────
+   Every color, corner and font a theme can change is written by themeCss from
+   Web/themes/, on :root and body as well as its own attribute, so the page has them
+   before any theme is known. What is left here is the same under every theme.
+
+   Until 1.7.2 this block also held Bonfire's colors, following Jellyfin's accent and
+   the desktop's light or dark setting. Bonfire has a fixed look now. A second
+   definition of a theme's tokens here is one the theme file cannot see.
+
+   What the theme tokens mean:
+   - surface-1..3, border-1..3, text-1..3: three visible steps (this file once had
+     thirty white alphas, seven between 0.02 and 0.08 that no eye can tell apart).
+     Alpha on purpose, so they sit on whatever the theme paints.
+   - accent-a08..a60: tints of the accent. Plain rgba literals, because deriving them
+     needs color arithmetic the older TV browsers lack.
+   - danger, danger-quiet (an outline button on transparent), danger-deep (hover for a
+     filled danger button), warn (warnings, and the flame).
+   - r-sm (inputs, chips), r-md (buttons, cards, dialogs), r-lg (full-screen surfaces).
+     50% and 999px are not tokens: they mean a circle and a pill, not a size. */
+:root, body {
+    /* Behind a dialog. Black under every theme. */
+    --jpf-scrim: rgba(0, 0, 0, 0.62);
+
+    /* The far stop of the flame gradient only. A brand color that happens to be orange;
+       using the warning color would make every Bonfire badge look like an error. */
+    --jpf-flame-deep: #ff5500;
+
+    /* Spacing. Every screen was styled on its own, leaving four gap values and ten
+       container widths. Applied by the layout work, not swapped in blind: a container
+       width is not interchangeable the way a radius is. */
+    --jpf-gap: 12px;      /* controls sitting in a row */
+    --jpf-gap-lg: 1.25rem; /* sections and button rows */
+
+    --jpf-w-narrow: 420px; /* PIN and confirm dialogs   */
+    --jpf-w-form: 560px;   /* single-column forms       */
+    --jpf-w-wide: 960px;   /* two-column forms, the gate */
+}
+
+/* ── Themes ───────────────────────────────────────────────────────
+   The look of Bonfire's own screens, chosen per profile. Each theme is a JSON file in
+   Web/themes/ (docs/themes.md); themeCss in profiles.js writes its tokens and its few
+   rules (open layout, rings, frost, drifting pattern) after this sheet. Other apps read
+   the same files.
+
+   Rules below read the tokens a theme sets, never a literal. A color or shape written
+   here is one no theme can change and no other app can know. */
+
+/* ── Seasonal decoration ──────────────────────────────────────────
+   A theme's pattern: a picture repeated behind the gate and its screens, smaller behind
+   a preview. It is its own layer, not part of --jpf-gate-bg, because the head script
+   repeats that value to paint the startup cover and the contrast checks read its color
+   stops. z-index -1 inside the overlay's stacking context puts it above the overlay's
+   background and under everything in it. A theme without a pattern sets --jpf-deco to
+   none, so nothing is drawn. */
+#profiles-gate-overlay::before,
+.jpf-theme-preview::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+    background-image: var(--jpf-deco);
+    background-size: var(--jpf-deco-size) var(--jpf-deco-size);
+    opacity: var(--jpf-deco-opacity, 1);
+    pointer-events: none;
+    z-index: -1;
+}
+#profiles-gate-overlay::before {
+    position: fixed;
+}
+.jpf-theme-preview {
+    position: relative;
+    z-index: 0;
+}
+.jpf-theme-preview::before {
+    background-size: calc(var(--jpf-deco-size) * 0.45) calc(var(--jpf-deco-size) * 0.45);
+}
+
+/* ── Theme previews ───────────────────────────────────────────────
+   A small "Who's watching?" in each theme: title, three tiles, a button. It wears the
+   theme through the same attribute, so it is drawn from the real tokens. Used in the
+   profile form's picker and on each card of Settings → Theme. */
+.jpf-theme-preview {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 16px 14px;
+    /* Stay inside the card at any width. On a phone the cards are two to a row, and the
+       tiles and Crimson's spaced capitals ran past the preview's edge. */
+    box-sizing: border-box; width: 100%; min-width: 0; overflow: hidden;
+    border-radius: var(--jpf-r-md);
+    border: 1px solid var(--jpf-border-2);
+    background: var(--jpf-gate-bg);
+    color: var(--jpf-text-1);
+    font-family: var(--jpf-font);
+    text-align: center;
+}
+.jpf-theme-preview-name {
+    font-size: calc(1rem * var(--jpf-title-scale));
+    font-weight: var(--jpf-title-weight);
+    letter-spacing: var(--jpf-title-spacing);
+    text-shadow: var(--jpf-title-shadow);
+}
+.jpf-theme-preview-tiles {
+    display: flex; gap: 12px; justify-content: center;
+}
+.jpf-theme-preview-tile {
+    position: relative;
+    width: 30px; height: 30px; flex-shrink: 0;
+    border-radius: var(--jpf-avatar-r);
+    box-shadow: var(--jpf-avatar-shadow);
+}
+.jpf-theme-preview-tile:nth-child(1) { background: #d9534f; }
+.jpf-theme-preview-tile:nth-child(2) { background: #3fb37f; }
+.jpf-theme-preview-tile:nth-child(3) { background: #5b8def; }
+/* Theme-specific preview rules key on the preview's own attribute, never the page's. On a Nightfall page every preview took Nightfall's rings. */
+/* Theme-specific preview rules key on the preview's own attribute, never the
+   page's: on a Nightfall page every preview took Nightfall's rings. */
+.jpf-theme-preview-tile:first-child {
+    box-shadow: 0 0 0 var(--jpf-ring-w) var(--jpf-ring);
+}
+/* A theme with rings frames its preview tiles too. themeCss writes those from the
+   theme's own gradients, so no theme's colors are kept here. */
+.jpf-theme-preview-button {
+    padding: 4px 12px;
+    border-radius: var(--jpf-btn-radius);
+    background: var(--jpf-btn2-bg);
+    color: var(--jpf-btn2-color);
+    border: var(--jpf-btn2-border);
+    text-transform: var(--jpf-btn2-case);
+    letter-spacing: var(--jpf-btn2-spacing);
+    font-weight: var(--jpf-btn2-weight);
+    font-size: 0.68rem;
+    /* Wraps rather than being cut: Crimson's spaced capitals came out as "MANAGE PROFIL...". */
+    white-space: normal; line-height: 1.25;
+    box-sizing: border-box; max-width: 100%;
+    overflow: hidden;
+}
+/* Two cards to a row on a phone leaves about 100px in a preview. Three 30px tiles, their
+   gaps and a ring did not fit, nor did a spaced capital button. Smaller tiles and eased
+   button letter-spacing. */
+@media (max-width: 480px) {
+    .jpf-theme-preview { padding: 12px 6px; gap: 8px; }
+    .jpf-theme-preview-tiles { gap: 8px; }
+    .jpf-theme-preview-tile { width: 22px; height: 22px; }
+    .jpf-theme-preview-button { padding: 3px 8px; font-size: 0.6rem; letter-spacing: 0.04em; }
+}
+
+/* A card you choose: the Settings entries and the switcher's location options. Their colors were inline, which no theme could reach. */
+.jpf-choice {
+    display: flex; gap: var(--jpf-gap); text-align: left; padding: 16px;
+    border-radius: var(--jpf-r-md); cursor: pointer; box-sizing: border-box;
+    border: 2px solid var(--jpf-card-border);
+    background: var(--jpf-card-bg);
+}
+.jpf-choice:hover,
+.jpf-choice:focus {
+    border-color: var(--jpf-border-3);
+    outline: none;
+}
+.jpf-choice[aria-checked="true"] {
+    border-color: var(--jpf-accent);
+    background: var(--jpf-accent-a08);
+}
+.jpf-choice-icon {
+    font-size: 2rem !important;
+    color: var(--jpf-text-3);
+    flex-shrink: 0;
+}
+.jpf-choice[aria-checked="true"] .jpf-choice-icon {
+    color: var(--jpf-accent);
+}
+
+/* Settings → Theme: one card per theme, each a preview with its name. */
+/* The same in every theme: no sheet behind the cards (they are cards already) and the
+   full width. Bonfire's own sheet and its 2rem padding left room for three previews a
+   row where the transparent-sheet themes showed four. 8px of side padding stays so a
+   focused card's ring is not cut by the container's scroll box. Comes after the Glass
+   frost rule above, which this undoes. */
+/* 706px: nine themes as three rows of three, not four, four and one, with Done under the cards' left edge. */
+.jpf-create-profile-container.jpf-theme-page {
+    max-width: 706px;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    padding-left: 8px;
+    padding-right: 8px;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+.jpf-theme-option-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--jpf-border-2);
+    color: var(--jpf-text-2);
+    font-size: 0.7rem; font-weight: 600;
+    vertical-align: middle;
+}
+/* Flex rather than grid: grid is Chromium 57, and webOS 4.5 is 53. */
+.jpf-theme-grid {
+    display: flex; flex-wrap: wrap; justify-content: center;
+    gap: var(--jpf-gap);
+    width: 100%;
+}
+/* 130px is two to a row on a phone. Seven cards in a column was a long scroll. */
+.jpf-theme-grid > .jpf-theme-option {
+    flex: 0 1 210px;
+    min-width: 130px;
+}
+@media (max-width: 480px) {
+    .jpf-theme-grid > .jpf-theme-option {
+        flex-basis: 130px;
+    }
+}
+.jpf-theme-option {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 8px;
+    border-radius: var(--jpf-r-md);
+    border: 2px solid var(--jpf-card-border);
+    background: var(--jpf-card-bg);
+    color: var(--jpf-text-1);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.jpf-theme-option:hover,
+.jpf-theme-option:focus {
+    border-color: var(--jpf-border-3);
+    outline: none;
+}
+.jpf-theme-option[aria-checked="true"] {
+    border-color: var(--jpf-accent);
+    background: var(--jpf-accent-a08);
+}
+.jpf-theme-option-label {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-weight: 600; font-size: 0.92rem;
+    padding: 0 4px 2px;
+}
+.jpf-theme-option-check {
+    font-size: 1.1rem !important;
+    color: var(--jpf-accent);
+    visibility: hidden;
+}
+.jpf-theme-option[aria-checked="true"] .jpf-theme-option-check {
+    visibility: visible;
+}
+.jpf-theme-people {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    margin-bottom: 1.25rem;
+}
+.jpf-theme-person {
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--jpf-border-2);
+    background: var(--jpf-surface-2);
+    color: var(--jpf-text-2);
+    font: inherit; font-weight: 600; font-size: 0.9rem;
+    cursor: pointer;
+}
+.jpf-theme-person:hover,
+.jpf-theme-person:focus {
+    border-color: var(--jpf-border-3);
+    color: var(--jpf-text-1);
+    outline: none;
+}
+.jpf-theme-person[aria-checked="true"] {
+    border-color: var(--jpf-accent);
+    background: var(--jpf-accent-a18);
+    color: var(--jpf-text-1);
+}
+.jpf-theme-status {
+    text-align: center;
+    min-height: 1.4em;
+    margin-top: 12px;
+    font-size: 0.85rem;
+    color: var(--jpf-text-2);
+}
+.jpf-theme-status.is-error {
+    color: var(--jpf-danger);
+}
+/* The offer to match jellyfin-web's theme, under the cards. Flex with gap, not grid (Chromium 57; webOS 4.5 is 53); .jpf-no-flex-gap adds margins where gap is missing. */
+.jpf-theme-match {
+    display: flex; flex-direction: column; align-items: center; gap: var(--jpf-gap);
+    margin-top: 12px; text-align: center;
+}
+.jpf-theme-match[hidden] { display: none; }
+.jpf-theme-match-text { margin: 0; font-size: 0.95rem; color: var(--jpf-text-1); }
+.jpf-theme-match-text.is-error { color: var(--jpf-danger); }
+.jpf-theme-match-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--jpf-gap); }
+/* Administrator-supplied avatar picker. auto-fill reflows from phone to TV without a
+   media query, and it scrolls internally so a large library does not push the form's
+   buttons off screen. */
+.jpf-avatar-color-group {
+    transition: opacity 0.2s ease;
+}
+.jpf-avatar-color-group.is-inert {
+    opacity: 0.45;
+}
+/* Only aria-expanded said this button opens a panel, and nobody can see that. */
+.jpf-picture-caret {
+    font-size: 1.15rem !important;
+    margin-left: -2px;
+    opacity: 0.7;
+    transition: transform 0.2s ease;
+}
+.jpf-picture-change-btn[aria-expanded="true"] .jpf-picture-caret {
+    transform: rotate(180deg);
+}
+/* Held while the panel is out, so the link between the two survives scrolling past it. */
+.jpf-picture-change-btn[aria-expanded="true"] {
+    background-color: var(--jpf-accent-a18);
+    border-color: var(--jpf-accent-a60);
+    color: var(--jpf-text-1);
+}
+@media (prefers-reduced-motion: reduce) {
+    .jpf-picture-caret {
+        transition: none;
+    }
+}
+/* Change picture and Remove: same class, same height, one group. */
+.jpf-image-upload-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+.jpf-picture-remove-btn .material-icons {
+    color: var(--jpf-danger);
+}
+.jpf-picture-remove-btn:hover, .jpf-picture-remove-btn:focus {
+    color: var(--jpf-danger-quiet);
+}
+/* Collapsed by default when the profile already has a picture. Opened, it reads as one
+   panel belonging to the button above; loose controls in the form looked unfinished. */
+/* Shown only while a picture is set. With no picture the color is the whole background
+   and there is nothing to make transparent. The inline display comes from
+   renderAvatarPicker and setPreview. */
+.jpf-picture-transparent-row {
+    min-width: 0;
+}
+.jpf-picture-transparent-toggle {
+    font-size: 0.88rem !important;
+}
+.jpf-picture-transparent-hint {
+    margin-top: 4px;
+}
+.jpf-picture-sources {
+    display: none;
+    flex-direction: column;
+    gap: var(--jpf-gap);
+    width: 100%;
+    min-width: 0;
+    /* Required: width:100% plus padding on a content-box element is wider than the card. This sheet has no global box-sizing. */
+    box-sizing: border-box;
+    padding: 0.9rem;
+    background: var(--jpf-shadow-1);
+    border: 1px solid var(--jpf-border-1);
+    border-radius: var(--jpf-r-md);
+}
+.jpf-picture-sources.is-open {
+    display: flex;
+}
+.jpf-picture-source-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+/* One rule, so a server with uploads locked off has no divider above nothing. */
+.jpf-picture-source-block + .jpf-picture-source-block {
+    border-top: 1px solid var(--jpf-border-1);
+    padding-top: var(--jpf-gap);
+}
+.jpf-picture-source-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--jpf-text-3);
+}
+/* The panel is the box now. A second one inside was two frames deep. */
+.jpf-picture-sources .jpf-avatar-library-grid {
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+.jpf-avatar-library-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+    gap: var(--jpf-gap);
+    max-height: 200px;
+    overflow-y: auto;
+    padding: 4px;
+    background: var(--jpf-shadow-1);
+    border-radius: var(--jpf-r-md);
+    border: 1px solid var(--jpf-border-1);
+}
+.jpf-avatar-library-item {
+    aspect-ratio: 1 / 1;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--jpf-surface-2);
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.jpf-avatar-library-item img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.jpf-avatar-library-item:hover,
+.jpf-avatar-library-item:focus {
+    border-color: var(--jpf-accent);
+    transform: scale(1.06);
+    outline: none;
+}
+
+/* Scroll Block */
+body.profiles-no-scroll, html.profiles-no-scroll {
+    overflow: hidden !important;
+    height: 100% !important;
+}
+
+/* Hide loaders behind the overlay. The wildcards also match Bonfire's own spinner, which the gate draws while a screen loads, so it is excluded. */
+body.profiles-no-scroll .docloader,
+body.profiles-no-scroll .mainLoader,
+body.profiles-no-scroll .loadingSpinner,
+body.profiles-no-scroll .spinner,
+body.profiles-no-scroll .view-loader,
+body.profiles-no-scroll paper-spinner,
+body.profiles-no-scroll paper-spinner-lite,
+body.profiles-no-scroll [class*="loader"]:not(.profiles-loading-spinner),
+body.profiles-no-scroll [class*="spinner"]:not(.profiles-loading-spinner),
+body.profiles-no-scroll [id*="loader"],
+body.profiles-no-scroll [id*="spinner"] {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+}
+
+/* Overlay Glassmorphic Layout */
+#profiles-gate-overlay {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    background: var(--jpf-gate-bg);
+    z-index: 99999; display: flex; align-items: center; justify-content: center;
+    color: var(--jpf-text-1); font-family: var(--jpf-font);
+    overflow-y: auto; padding: 2rem 0; box-sizing: border-box;
+    opacity: 1; transition: opacity 0.22s ease;
+    /* Keep clear of a notch or rounded corner. jellyfin-web asks for the whole screen
+       (viewport-fit=cover). Declared after the plain padding, not instead of it: a browser
+       that does not know env() drops the declaration, and a calc() around the only value
+       would drop the padding too. */
+    padding-top: calc(2rem + env(safe-area-inset-top));
+    padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+}
+/* The theme's font on every Bonfire surface and every control. A dialog is appended to
+   <body>, outside the gate, so it never had the gate's font, and buttons, fields and
+   lists do not inherit a font in any browser. jellyfin-web fixes that only for its own
+   emby-* elements (release-10.11.z), so until 1.7.2 every Bonfire button, PIN field and
+   dialog drew in the browser's default sans. Found by the golden screenshots. */
+.jpf-trap-surface, .jpf-create-profile-container {
+    font-family: var(--jpf-font, inherit);
+}
+#profiles-gate-overlay button, #profiles-gate-overlay input, #profiles-gate-overlay select, #profiles-gate-overlay textarea,
+.jpf-trap-surface button, .jpf-trap-surface input, .jpf-trap-surface select, .jpf-trap-surface textarea,
+.jpf-create-profile-container button, .jpf-create-profile-container input, .jpf-create-profile-container select, .jpf-create-profile-container textarea {
+    font-family: inherit;
+}
+/* Scrollbars drawn to match our own scroll areas. Otherwise they take the page theme's
+   scrollbar, which on several themes is the accent color: a bright red bar down a dark
+   form. Two rules so a browser that lacks one form keeps the other. */
+#profiles-gate-overlay, .jpf-create-profile-container {
+    scrollbar-width: thin;
+    scrollbar-color: var(--jpf-border-3) transparent;
+}
+#profiles-gate-overlay::-webkit-scrollbar,
+.jpf-create-profile-container::-webkit-scrollbar {
+    width: 8px;
+}
+#profiles-gate-overlay::-webkit-scrollbar-track,
+.jpf-create-profile-container::-webkit-scrollbar-track {
+    background: transparent;
+}
+#profiles-gate-overlay::-webkit-scrollbar-thumb,
+.jpf-create-profile-container::-webkit-scrollbar-thumb {
+    background: var(--jpf-border-3); border-radius: var(--jpf-r-sm);
+}
+.profiles-modal-content {
+    text-align: center; max-width: 900px; width: 90%;
+    display: flex; flex-direction: column; align-items: center;
+    margin: auto;
+}
+.profiles-title {
+    font-size: 3rem;
+    font-size: calc(3rem * var(--jpf-title-scale));
+    font-weight: var(--jpf-title-weight); margin-bottom: 3rem;
+    text-shadow: var(--jpf-title-shadow); letter-spacing: var(--jpf-title-spacing);
+}
+/* The server's logo, top right (1.7.2). Absolute on the gate, which is the scroll box,
+   so it scrolls with the page. Never a target: it is not a control and must not take
+   focus from a profile on a TV. At most 72px tall (1.7.3: half again as big, rounded,
+   padded, text in the title's color) and a third of the width. On a TV, 5% in from each
+   edge, the overscan safe area docs/themes.md promises to apps drawing the same thing. */
+#profiles-logo {
+    position: absolute; top: 2rem; right: 2rem; z-index: 1;
+    max-width: 33%; pointer-events: none;
+    color: var(--jpf-text-1); font-weight: 600; font-size: 1.5rem; line-height: 1.2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    padding: 0.5rem 0.75rem; box-sizing: border-box;
+    top: calc(2rem + env(safe-area-inset-top));
+    right: calc(2rem + env(safe-area-inset-right));
+}
+#profiles-logo img { display: block; max-width: 100%; max-height: 72px; width: auto; height: auto; margin-left: auto; border-radius: var(--jpf-r-md); }
+.jpf-tv #profiles-logo { top: 5vh; right: 5vw; max-width: 30vw; font-size: 2.1rem; }
+/* A tenth of the screen's height, not 108px: that was 10% of a 1080p screen but 15% of 720p, so the logo looked half again as big on the smaller TV. */
+.jpf-tv #profiles-logo img { max-height: 10vh; }
+/* A see-through logo that would vanish on this theme gets a backing (fitLogoBacking):
+   dark behind a light logo, light behind a dark one. */
+#profiles-logo.jpf-logo-back-dark { background: rgba(16, 16, 16, 0.85); border-radius: var(--jpf-r-md); }
+#profiles-logo.jpf-logo-back-light { background: rgba(255, 255, 255, 0.92); border-radius: var(--jpf-r-md); }
+/* The administrator's Logo corners setting. Square removes the picture's and backing's rounding. Rounded, the default, is everything above. */
+#profiles-logo[data-corners="square"] img,
+#profiles-logo[data-corners="square"].jpf-logo-back-dark,
+#profiles-logo[data-corners="square"].jpf-logo-back-light { border-radius: 0; }
+/* Room above the content, so on a short screen the logo sits above the title, not on it. The class is only set while a logo is drawn. */
+#profiles-gate-overlay.jpf-has-logo .profiles-modal-content { padding-top: 7.5rem; }
+.jpf-tv #profiles-gate-overlay.jpf-has-logo .profiles-modal-content { padding-top: calc(15vh + 16px + 1rem); }
+/* Announcements, above the title. Each theme colors them through its own accent, warn
+   and danger tokens. Margins, not flex gap (Chromium 84; webOS 4.5 is 53). */
+.profiles-announcements {
+    /* Drawn above the title but last in the markup. See renderOverlayContent. */
+    -webkit-box-ordinal-group: 0; order: -1;
+    width: 100%; max-width: 720px; margin: 0 auto 1.5rem; text-align: left;
+}
+.profiles-announcement {
+    display: flex; align-items: center;
+    margin-bottom: 0.6rem; padding: 0.7rem 0.9rem;
+    border-radius: var(--jpf-r-md);
+    background: var(--jpf-surface-2);
+    border-left: 4px solid var(--jpf-accent);
+    color: var(--jpf-text-1);
+    font-size: 1rem; line-height: 1.45;
+}
+.profiles-announcement[data-severity="warning"] { border-left-color: var(--jpf-warn); }
+.profiles-announcement[data-severity="critical"] { border-left-color: var(--jpf-danger); }
+.profiles-announcement-icon { flex: none; margin-right: 0.7rem; color: var(--jpf-accent); }
+.profiles-announcement[data-severity="warning"] .profiles-announcement-icon { color: var(--jpf-warn); }
+.profiles-announcement[data-severity="critical"] .profiles-announcement-icon { color: var(--jpf-danger); }
+.profiles-announcement-text { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; word-wrap: break-word; }
+.profiles-announcement-dismiss {
+    flex: none; margin-left: 0.7rem;
+    background: none; border: none; color: inherit; opacity: 0.7;
+    font-size: 1.4rem; line-height: 1; padding: 0.2rem 0.5rem; cursor: pointer;
+    border-radius: var(--jpf-r-sm);
+    /* The glyph alone was about 20px, too small for a finger or a remote. */
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 2.75rem; min-height: 2.75rem;
+}
+.profiles-announcement-dismiss:hover,
+.profiles-announcement-dismiss:focus { opacity: 1; background: var(--jpf-surface-2); outline: none; box-shadow: 0 0 0 2px var(--jpf-accent); }
+/* Requests for more time, a row above the tiles. Each is a real button, so Enter and a
+   remote's OK open it. Margins and theme tokens only; no flex gap, no grid. */
+.profiles-time-requests { width: 100%; max-width: 720px; margin: 0 auto 1.5rem; text-align: left; }
+.profiles-time-request {
+    display: flex; align-items: center; width: 100%; box-sizing: border-box;
+    margin: 0 0 0.6rem; padding: 0.7rem 0.9rem; cursor: pointer; text-align: left;
+    border: none; border-left: 4px solid var(--jpf-accent); border-radius: var(--jpf-r-md);
+    background: var(--jpf-surface-2); color: var(--jpf-text-1);
+    font: inherit; font-size: 1rem; line-height: 1.45;
+}
+.profiles-time-request-avatar {
+    position: relative; overflow: hidden; flex: none; margin-right: 0.8rem;
+    display: flex; align-items: center; justify-content: center;
+    width: 2.5rem; height: 2.5rem; border-radius: 50%; font-weight: 700;
+}
+.profiles-time-request-text { flex: 1 1 auto; min-width: 0; word-wrap: break-word; }
+.profiles-time-request-when { margin-left: 0.5rem; color: var(--jpf-text-2); font-size: 0.9rem; }
+.profiles-time-request-action { flex: none; margin-left: 0.8rem; color: var(--jpf-accent); font-weight: 700; }
+.profiles-time-request:hover,
+.profiles-time-request:focus { outline: none; box-shadow: 0 0 0 2px var(--jpf-accent); }
+.jpf-tv .profiles-time-request:focus { outline: 4px solid var(--jpf-accent); outline-offset: 2px; box-shadow: none; }
+/* Closed for maintenance. A strip on the sign-in screen and for administrators; the
+   whole page for anyone else signed in, whose requests are all refused. Above the gate. */
+.profiles-maintenance {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 100001;
+    background: var(--jpf-gate-bg, #101010);
+    border-bottom: 3px solid var(--jpf-warn);
+    color: var(--jpf-text-1);
+    padding: 0.8rem 1rem; text-align: center;
+    font-family: var(--jpf-font, inherit);
+}
+.profiles-maintenance.is-blocking {
+    bottom: 0; border-bottom: none;
+    display: flex;
+    /* A long message made the cover taller than a phone on its side. A flex item centered
+       with align-items overflows at both ends, so the title was cut off above the screen
+       and could not be scrolled to. Auto margins center it only while it fits. */
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+}
+.profiles-maintenance.is-blocking .profiles-maintenance-inner { margin: auto; }
+.profiles-maintenance-inner { max-width: 640px; margin: 0 auto; }
+.profiles-maintenance-title { font-weight: 700; font-size: 1.05rem; }
+.profiles-maintenance.is-blocking .profiles-maintenance-title { font-size: 2rem; margin-bottom: 1rem; }
+.profiles-maintenance-text { white-space: pre-wrap; word-wrap: break-word; margin-top: 0.3rem; }
+.profiles-maintenance-text:empty { display: none; }
+.profiles-maintenance-when { margin-top: 0.3rem; }
+/* Check again and Sign out touched side by side on a wide screen: the margin was top only. A side margin, not flex gap (Chromium 53). */
+.profiles-maintenance .profiles-btn { margin: 1.5rem 0.4rem 0; }
+.profiles-home-section {
+    width: 100%;
+    margin-bottom: 2.5rem;
+    background: var(--jpf-section-bg);
+    border: var(--jpf-section-border);
+    border-radius: var(--jpf-r-lg);
+    padding: var(--jpf-section-pad);
+    box-sizing: border-box;
+    box-shadow: var(--jpf-section-shadow);
+    text-align: left;
+}
+.profiles-home-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: var(--jpf-section-rule);
+}
+/* Bonfire's mark, an svg in currentColor. Sized in em so the font-size rules written for
+   the glyph it replaced still apply; the baseline offset keeps a heading from shifting.
+   text-shadow does nothing on an svg, so the glow is a drop-shadow. */
+.jpf-mark {
+    display: inline-block;
+    width: 1em; height: 1em;
+    flex-shrink: 0;
+    vertical-align: middle;
+    fill: currentColor;
+}
+/* Your own Bonfire: a warm amber flame. */
+.profiles-home-icon {
+    font-size: 1.8rem;
+    color: var(--jpf-warn);
+    filter: drop-shadow(0 2px 10px rgba(255, 153, 0, 0.35));
+}
+/* A linked household's Bonfire: deeper ember, so two groups read as different without a second mark. */
+.profiles-home-icon.bonfire-icon-color {
+    color: var(--jpf-flame-deep);
+    filter: drop-shadow(0 2px 10px rgba(255, 85, 0, 0.3));
+}
+.profiles-home-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--jpf-text-1);
+}
+.profiles-grid {
+    display: flex; flex-wrap: wrap; gap: 3rem; justify-content: center; width: 100%;
+    max-width: var(--jpf-w-wide); margin: 0 auto;
+}
+/* Cards were a fixed 140px, so on a desktop they sat in a thin band and on a TV they
+   were small at viewing distance. clamp keeps the phone size as the floor and grows
+   with the viewport. */
+/* Each clamp is preceded by the plain value it falls back to. clamp() is Chrome 79 and
+   the floor is Chromium 53 (webOS 4.x), which drops the clamped declaration. Without a
+   preceding one the card had no width, a large part of the "color bars stretched across
+   the screen" bug. The floor value is used because it is what shipped before clamp.
+   TVs get their real size from .jpf-tv below, in plain px. */
+.jpf-profile-card {
+    display: flex; flex-direction: column; align-items: center;
+    width: 140px;
+    width: clamp(140px, 12vw, 210px); cursor: pointer; position: relative;
+}
+.jpf-profile-avatar-container {
+    position: relative;
+    width: 130px;
+    width: clamp(130px, 11vw, 195px);
+    height: 130px;
+    height: clamp(130px, 11vw, 195px);
+    margin-top: 15px;
+    transition: transform 0.12s ease;
+}
+/* Touch has no hover, so without this the first feedback is the page changing a second or two later. */
+.jpf-profile-card:active .jpf-profile-avatar-container {
+    transform: scale(0.95);
+}
+
+@keyframes jpfSpin {
+    to { transform: rotate(360deg); }
+}
+/* The chosen profile carries the spinner and the rest step back, so it is clear which one is opening. */
+#profiles-gate-overlay.is-switching .jpf-profile-card:not(.is-switching),
+#profiles-gate-overlay.is-switching .profiles-footer,
+#profiles-gate-overlay.is-switching .profiles-home-header {
+    opacity: 0.3;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+#profiles-gate-overlay.is-switching .jpf-profile-card.is-switching {
+    cursor: progress;
+}
+.jpf-profile-card.is-switching .jpf-profile-avatar {
+    filter: brightness(0.4);
+    transition: filter 0.2s ease;
+}
+.jpf-profile-card.is-switching .jpf-profile-avatar-container::after {
+    content: '';
+    position: absolute;
+    /* Longhand, not the inset shorthand (Chrome 87). Chromium 53 drops the shorthand and
+       the spinner collapses into the avatar's top-left corner. It is the only sign a switch
+       is under way on a device where nothing else moves. */
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    margin: auto;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 3px solid var(--jpf-border-3);
+    border-top-color: #fff;
+    animation: jpfSpin 0.8s linear infinite;
+    z-index: 20;
+    pointer-events: none;
+}
+/* A button that has started something and is waiting. The label stays in place, not replaced, so the button does not resize. */
+.profiles-btn.is-busy {
+    position: relative;
+    color: transparent !important;
+    pointer-events: none;
+}
+.profiles-btn.is-busy::after {
+    content: '';
+    position: absolute;
+    /* Longhand for the same reason as the switch spinner above: Chromium 53 drops the inset shorthand and every busy button's spinner stuck in its corner. */
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    margin: auto;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--jpf-border-3);
+    /* Not currentColor: the label is color:transparent above, so the arc took that and drew nothing. Each button sets its own text color where its fill is. */
+    border-top-color: var(--jpf-text-1);
+    animation: jpfSpin 0.8s linear infinite;
+}
+.jpf-btn-primary.is-busy::after { border-top-color: var(--jpf-on-accent); }
+.jpf-btn-secondary.is-busy::after { border-top-color: var(--jpf-btn2-color); }
+.jpf-btn-danger.is-busy::after { border-top-color: #fff; }
+.jpf-btn-danger-quiet.is-busy::after { border-top-color: var(--jpf-danger-quiet); }
+/* The spinner still turns, being the only progress report, but nothing else moves. */
+@media (prefers-reduced-motion: reduce) {
+    .jpf-profile-avatar-container,
+    .jpf-profile-card.is-switching .jpf-profile-avatar {
+        transition: none;
+    }
+    .jpf-profile-card:active .jpf-profile-avatar-container {
+        transform: none;
+    }
+}
+.jpf-profile-avatar {
+    position: relative;
+    width: 100%; height: 100%; border-radius: var(--jpf-avatar-r);
+    /* The 3px border below is transparent, so the avatar color showed through it as a ring,
+       a blue outline around Bard's orange picture. Clipping to the padding box keeps the
+       color behind the initial and off the border. */
+    background-clip: padding-box;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3.5rem; font-weight: bold; text-transform: uppercase;
+    box-shadow: var(--jpf-avatar-shadow);
+    transition: transform 0.3s cubic-bezier(0.165, 0.84, 0.44, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+    border: var(--jpf-ring-w) solid transparent;
+}
+/* The profile you are already in. Since the avatar color no longer paints the border, an accent ring means one thing. */
+.jpf-profile-card.is-current .jpf-profile-avatar {
+    border-color: var(--jpf-accent);
+}
+
+/* ── Cut-out pictures (issue #23) ────────────────────────────────
+   A circular avatar over a colored rounded square shows the color in the four corners.
+   With this on there is no color, no clip and nothing square: the picture's own alpha
+   is the shape, so the shadow and ring must follow it.
+
+   That rules out box-shadow and border, which always draw the box. drop-shadow()
+   respects alpha, so both are built from it. The border stays transparent rather than
+   removed, so turning this on does not shift the layout by 3px. */
+.jpf-profile-avatar.is-transparent {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    overflow: visible;
+}
+/* The rule above is two classes, and the is-current rule below started at three, so it
+   won and painted the accent border as a rounded square around a circular picture,
+   with the silhouette outline as a second ring inside it. Every state that touches
+   border-color or box-shadow on .jpf-profile-avatar needs an .is-transparent
+   counterpart at equal or higher specificity. Keep them together here. */
+.jpf-profile-card.is-current .jpf-profile-avatar.is-transparent {
+    border-color: transparent;
+    box-shadow: none;
+}
+/* Manage mode drew a dark rounded-square scrim over the picture, a third square on
+   something deliberately not square. The pencil has its own drop-shadow and the hover
+   silhouette already says the card is live. */
+.jpf-profile-avatar.is-transparent .jpf-profile-avatar-overlay-wrap {
+    background: transparent;
+}
+/* The scrim was also what made the white pencil legible; without it the icon is
+   invisible on a pale picture. A disc behind it restores contrast and stays round. */
+.jpf-profile-avatar.is-transparent .jpf-profile-avatar-overlay-svg {
+    background: var(--jpf-scrim);
+    border-radius: 50%;
+    padding: 10px;
+    box-sizing: content-box;
+}
+/* "No clip" stops at the theme's shape. A cut-out that is really an opaque square sat
+   as a square over Nightfall's round ring, corners outside it. Rounding to the avatar's
+   own radius keeps it inside the theme's shape and costs a real cut-out nothing, since
+   its transparent corners are what is trimmed. drop-shadow() follows the rounded edge,
+   so the ring and focus outline below trace the same shape. */
+.jpf-profile-avatar.is-transparent img {
+    border-radius: var(--jpf-avatar-r);
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+}
+/* Four offsets approximate a stroke around an arbitrary silhouette, since CSS cannot stroke an alpha channel. All static, so they composite once on hover, not every frame. */
+.jpf-profile-card.is-current .jpf-profile-avatar.is-transparent img {
+    filter:
+        drop-shadow(3px 0 0 var(--jpf-accent))
+        drop-shadow(-3px 0 0 var(--jpf-accent))
+        drop-shadow(0 3px 0 var(--jpf-accent))
+        drop-shadow(0 -3px 0 var(--jpf-accent))
+        drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+}
+/* These four must outrank the hover/focus block further down, which sets box-shadow and border-color on .jpf-profile-avatar. Listing the same three states keeps the specificity above it. */
+.jpf-profile-card:hover .jpf-profile-avatar.is-transparent,
+.jpf-profile-card:focus .jpf-profile-avatar.is-transparent {
+    box-shadow: none;
+    border-color: transparent;
+}
+/* :focus-within is its own rule here and in the four below. It is Chrome 60, and on
+   Chromium 53 (webOS 4.5) one selector it cannot parse drops every rule it is listed
+   in, so sharing a list with :hover and :focus took those down too. Each sits directly
+   after the rule it was split from, so the cascade is unchanged. */
+.jpf-profile-card:focus-within .jpf-profile-avatar.is-transparent {
+    box-shadow: none;
+    border-color: transparent;
+}
+/* Focus is the D-pad cursor: on a TV it is the only sign of which profile Enter opens,
+   and it must read across a room. The rectangular states get a 3px border and a wide
+   accent box-shadow; removing both for cut-outs left a 2px hairline. The outline matches
+   the border it replaced, and the blurred accent pass is the box-shadow glow rebuilt to
+   follow the picture. */
+.jpf-profile-card:hover .jpf-profile-avatar.is-transparent img,
+.jpf-profile-card:focus .jpf-profile-avatar.is-transparent img {
+    filter:
+        drop-shadow(3px 0 0 var(--jpf-ring))
+        drop-shadow(-3px 0 0 var(--jpf-ring))
+        drop-shadow(0 3px 0 var(--jpf-ring))
+        drop-shadow(0 -3px 0 var(--jpf-ring))
+        drop-shadow(0 6px 20px var(--jpf-accent));
+}
+.jpf-profile-card:focus-within .jpf-profile-avatar.is-transparent img {
+    filter:
+        drop-shadow(3px 0 0 var(--jpf-ring))
+        drop-shadow(-3px 0 0 var(--jpf-ring))
+        drop-shadow(0 3px 0 var(--jpf-ring))
+        drop-shadow(0 -3px 0 var(--jpf-ring))
+        drop-shadow(0 6px 20px var(--jpf-accent));
+}
+/* The small circular renderings already clip to a circle, so only the color comes off. */
+.jpf-image-upload-preview.is-transparent {
+    background-color: transparent;
+}
+/* Text for a screen reader only: the same words a picture badge shows. */
+.jpf-sr {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.jpf-profile-current-badge {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--jpf-accent-text, var(--jpf-accent));
+    margin-top: 2px;
+}
+.jpf-profile-card:hover .jpf-profile-avatar,
+.jpf-profile-card:focus .jpf-profile-avatar {
+    transform: scale(var(--jpf-hover-scale));
+    box-shadow: var(--jpf-hover-glow);
+    border-color: var(--jpf-ring);
+}
+.jpf-profile-card:focus-within .jpf-profile-avatar {
+    transform: scale(var(--jpf-hover-scale));
+    box-shadow: var(--jpf-hover-glow);
+    border-color: var(--jpf-ring);
+}
+.jpf-profile-card:focus {
+    outline: none;
+}
+.jpf-add-avatar {
+    border: var(--jpf-add-border);
+    background: var(--jpf-add-bg) !important; color: var(--jpf-add-color);
+}
+.jpf-profile-card:hover .jpf-add-avatar,
+.jpf-profile-card:focus .jpf-add-avatar {
+    border-color: var(--jpf-ring); color: var(--jpf-name-hover);
+    background: var(--jpf-add-hover-bg) !important;
+}
+.jpf-profile-card:focus-within .jpf-add-avatar {
+    border-color: var(--jpf-ring); color: var(--jpf-name-hover);
+    background: var(--jpf-add-hover-bg) !important;
+}
+.jpf-profile-name {
+    margin-top: 1rem;
+    font-size: 1.25rem;
+    font-size: calc(1.25rem * var(--jpf-name-scale));
+    font-weight: var(--jpf-name-weight);
+    color: var(--jpf-name-color);
+    opacity: var(--jpf-name-opacity); transition: opacity 0.3s ease, color 0.3s ease;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    text-align: center;
+    /* The card centers its children, so this box is content-sized and a long name or badge
+       widened it past the card into the gap between profiles. "PIN Protected" is 13
+       characters and "Protégé par code PIN" is 20, under a card as narrow as 140px. Wrap
+       inside the card. */
+    max-width: 100%;
+    overflow-wrap: break-word;
+    /* Above the tile's shadow. A grown tile is a stacking context painted after this, and its shadow dimmed the name of the profile being pointed at. */
+    position: relative;
+    z-index: 1;
+}
+/* max-width above caps the name's box, not its lines. Each is a span in a column flex
+   box sized to its content, so a single long word ("Maximilian") ran across the next
+   tile while the box stayed inside the card. Capping each line lets the break-word
+   above apply. */
+.jpf-profile-name > * {
+    max-width: 100%;
+}
+.profiles-limit-notice {
+    font-size: 0.85rem; color: var(--jpf-text-3);
+    font-style: italic; align-self: center; padding: 1rem 0;
+    width: 140px; text-align: center;
+}
+.jpf-profile-card:hover .jpf-profile-name,
+.jpf-profile-card:focus .jpf-profile-name {
+    opacity: 1;
+    color: var(--jpf-name-hover);
+}
+.jpf-profile-card:focus-within .jpf-profile-name {
+    opacity: 1;
+    color: var(--jpf-name-hover);
+}
+
+/* Manage Mode Overlay Icon styling */
+.jpf-profile-avatar-overlay-wrap {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: var(--jpf-scrim); border-radius: var(--jpf-avatar-r);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.25s ease;
+    pointer-events: none;
+    z-index: 5;
+}
+.jpf-profile-card.jpf-manage-mode:hover .jpf-profile-avatar-overlay-wrap {
+    opacity: 1;
+}
+.jpf-profile-avatar-overlay-svg {
+    filter: drop-shadow(0 2px 6px rgba(0,0,0,0.6));
+}
+.jpf-profile-lock-indicator {
+    position: absolute; bottom: 8px; right: 8px;
+    background: rgba(15, 15, 15, 0.85); border-radius: 50%;
+    width: 32px; height: 32px; display: flex;
+    align-items: center; justify-content: center;
+    pointer-events: none;
+    box-shadow: 0 4px 10px var(--jpf-shadow-3);
+    border: 1.5px solid var(--jpf-border-3);
+    z-index: 10;
+}
+.jpf-profile-lock-indicator svg { width: 14px; height: 14px; }
+.jpf-profile-bonfire-indicator {
+    position: absolute; top: 8px; left: 8px;
+    background: linear-gradient(135deg, var(--jpf-warn) 0%, var(--jpf-flame-deep) 100%);
+    border-radius: 50%;
+    width: 32px; height: 32px; display: flex;
+    align-items: center; justify-content: center;
+    pointer-events: none;
+    box-shadow: 0 4px 10px var(--jpf-shadow-3);
+    border: 1.5px solid var(--jpf-border-3);
+    z-index: 10;
+}
+#bonfire-join-input {
+    background: var(--jpf-input-bg); border: 1px solid var(--jpf-input-border);
+    border-radius: var(--jpf-input-r); padding: 10px; color: var(--jpf-text-1); font-size: 1rem;
+    transition: border-color 0.25s, box-shadow 0.25s;
+    position: relative !important;
+}
+/* The Emergency disable code field had no style and drew as a plain white box on the dark dialog. */
+#profiles-panic-input {
+    background: var(--jpf-input-bg); border: 1px solid var(--jpf-input-border);
+    border-radius: var(--jpf-input-r); color: var(--jpf-text-1);
+}
+#profiles-panic-input:focus {
+    border-color: var(--jpf-accent); outline: none;
+    box-shadow: 0 0 10px var(--jpf-accent-a40);
+}
+#bonfire-join-input:focus {
+    border-color: var(--jpf-accent); outline: none;
+    box-shadow: 0 0 10px var(--jpf-accent-a40);
+}
+.bonfire-kick-btn:focus, .bonfire-kick-btn:hover {
+    background-color: var(--jpf-danger-deep) !important;
+    outline: none;
+    box-shadow: 0 0 10px var(--jpf-danger-a40);
+}
+.jpf-profile-card.jpf-manage-mode:hover .jpf-profile-avatar {
+    transform: scale(var(--jpf-hover-scale));
+    border-color: var(--jpf-accent);
+}
+/* The fourth state that paints a border on .jpf-profile-avatar, and the one that fires while Manage Profiles is open. See .jpf-profile-card.is-current .jpf-profile-avatar.is-transparent. */
+.jpf-profile-card.jpf-manage-mode:hover .jpf-profile-avatar.is-transparent {
+    border-color: transparent;
+}
+
+/* PIN Status Badges */
+.jpf-profile-pin-badge {
+    font-size: 0.75rem; margin-top: 4px; padding: 2px 8px; border-radius: var(--jpf-r-md);
+    font-weight: 600; display: inline-flex; align-items: center; gap: 4px;
+    /* Same reason as .jpf-profile-name above: an inline-flex box sizes to its text and can sit wider than the card. */
+    max-width: 100%;
+    text-align: center;
+}
+/* These were inverted: "PIN Protected" in red and "No PIN" in green, calling the
+   protected state a problem. Neither is an error, so protected reads present and
+   unprotected reads muted. */
+.jpf-profile-pin-badge.locked {
+    background: var(--jpf-surface-3); color: var(--jpf-text-1);
+    border: 1px solid var(--jpf-border-3);
+}
+.jpf-profile-pin-badge.unlocked {
+    background: transparent; color: var(--jpf-text-3);
+    border: 1px solid var(--jpf-border-1);
+}
+
+/* Floating Profiles Selector Bubble — fallback corner pill */
+/* This only appears when header injection fails entirely.    */
+#profiles-floating-bubble.profiles-floating-fallback {
+    position: fixed;
+    bottom: 24px; left: 24px; right: auto; top: auto;
+    z-index: 9999;
+    background: transparent;
+    color: #fff; padding: 0; border-radius: 50%;
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 16px var(--jpf-shadow-2);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border: none;
+    width: 40px; height: 40px;
+}
+#profiles-floating-bubble.profiles-floating-fallback:hover,
+#profiles-floating-bubble.profiles-floating-fallback:focus {
+    transform: scale(1.08) translateY(-2px);
+    box-shadow: 0 8px 20px var(--jpf-shadow-3);
+    outline: none;
+}
+
+/* Header button integration style */
+#profiles-floating-bubble.headerButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    vertical-align: middle;
+    margin: 0 4px;
+    padding: 0;
+    /* The modern toolbar is a flex row and flex items shrink by default. In a tight row the
+       28px avatar was squeezed into an ellipse ("it's being compressed"). This button must
+       never shrink. */
+    flex: 0 0 auto;
+}
+#profiles-floating-bubble .profiles-header-avatar {
+    flex: 0 0 auto;
+}
+/* jellyfin-web's emby-button.scss, same in release-10.11.z and master:
+       .paper-icon-button-light > div { max-height: 100%; transform: scale(1.8); … }
+   It is meant for icon glyphs. The button carries that class (see _buildHeaderBubble)
+   and the avatar is a div directly inside, so the thumbnail was drawn 1.8x, zoomed and
+   blurry. Both layouts, since the class is set before the toolbar is known.
+   (1,2,0) against (0,1,1); the inline style sets neither property. */
+#profiles-floating-bubble.paper-icon-button-light > .profiles-header-avatar {
+    transform: none;
+    max-height: none;
+}
+
+/* In the modern toolbar rather than the legacy header. Its neighbor is a 40px MUI
+   Avatar in an IconButton with padding:0 (components/UserAvatar.tsx, default size), so
+   a 28px circle looked like an afterthought. The legacy header's buttons are smaller,
+   which is why this is a class applied at insertion (_insertBeforeUserBtn) and not a
+   change to the default.
+
+   !important because the element carries its size as inline style, which outranks any
+   rule without it. */
+#profiles-floating-bubble.jpf-modern-toolbar-btn .profiles-header-avatar {
+    width: 40px !important;
+    height: 40px !important;
+    font-size: 1.05rem !important;
+}
+
+/* On a TV, in the legacy header. Its neighbors scale with the root, which jellyfin-web
+   raises for the TV layout (27px at 1080p, 20px at 720p): a header icon is 1.67em
+   (emby-button.scss) and the user's picture is a div scaled 1.8. A fixed 28px avatar
+   was about 60% of their size on a 1080p set. In rem it follows the same root. */
+.jpf-tv #profiles-floating-bubble:not(.jpf-modern-toolbar-btn) .profiles-header-avatar {
+    width: 1.7rem !important;
+    height: 1.7rem !important;
+    font-size: 0.8rem !important;
+}
+
+/* The section added to Jellyfin's profile page (#/userprofile). It sits in the
+   .padded-left .padded-right container beside the avatar block and password form. That
+   container is nearly full width (.padded-left is 3.3% padding) while everything in it
+   is centered, so a plain block section landed against the left edge ("misaligned on
+   the actual profile page").
+
+   These are jellyfin-web's own rules for the siblings, from src/styles/site.scss,
+   same in 10.11 and 12.0:
+
+       .readOnlyContent { @media (min-width: 50em) { max-width: 54em; } }
+       form             { @media (min-width: 50em) { max-width: 54em; } }
+
+   plus the inline margin:0 auto that userprofile.tsx gives .readOnlyContent. Matching
+   both puts our section on the same axis and width cap as the block above it, at every
+   viewport, including below 50em where the siblings are unconstrained and so is this.
+   The 44em it once carried had nothing behind it.
+
+   The cap starts at 900px, not jellyfin-web's 50em (800px): this sheet has one
+   breakpoint scale, 480 / 900 / 1280 (tests/js/breakpoints.js). Between 800 and 900 the
+   viewport is narrower than 54em minus the page padding in all but a sliver, so the
+   section and its siblings still share an axis and width. */
+.jpf-userprofile-section {
+    margin: 2em auto;
+}
+@media all and (min-width: 900px) {
+    .jpf-userprofile-section {
+        max-width: 54em;
+    }
+}
+
+/* Footer and bottom buttons */
+.profiles-footer {
+    margin-top: 4rem; width: 100%; display: flex; justify-content: center;
+    /* Matches .jpf-pin-actions, the button row on the other gate screens. */
+    gap: var(--jpf-gap-lg); flex-wrap: wrap;
+}
+/* Equal widths, so the gap between two buttons falls on the center line. The row was
+   centered correctly; the seam looked crooked. Centering unequal buttons puts the gap
+   off-axis, and under two equal profile cards the eye compares seams (cards met at
+   653px, buttons at 681px). Also stops the row resizing as labels change (Manage
+   Profiles or Done, plus Settings or Cancel). */
+.profiles-footer .profiles-btn {
+    min-width: 11rem;
+}
+/* When the households do not fit the screen, the row stays at the bottom, drawn like the
+   Save bar on the profile forms: an opaque --jpf-panel with a line on top, so tiles
+   scrolling behind do not show through. fitGateToScreen sets the class, and only when it
+   measured an overflow. The panel and line are box-shadows, so they reach the screen's
+   edges without widening the page (a wide child would give the gate a sideways
+   scrollbar), and clip-path cuts the shadow off above and below the row. All of it is
+   inside @supports: without sticky (Chromium 53, webOS 4.x) the shadow would be a
+   screen-wide block. There the row is last in the gate and the remote's focus move
+   scrolls to it. */
+@supports (position: sticky) {
+    /* The theme step of first-time setup pins its Next / Skip row the same way (_pinSetupRow). */
+    #profiles-gate-overlay .profiles-footer.jpf-footer-stuck,
+    #profiles-gate-overlay .jpf-onboarding-actions.jpf-footer-stuck {
+        /* Above the lock and the Bonfires badge on a tile (z-index 10), which would otherwise show over the row. */
+        position: sticky; z-index: 12;
+        box-sizing: border-box;
+        /* The gate pads its own bottom (2rem and the safe area), and a sticky box stops at the
+           scroll box's padding, not its edge: the row sat that far above the screen's bottom
+           with tiles showing through. Offset by the same amount, and pull the margin box up by
+           it so the row can reach the edge at the end of the page. The max-height block below
+           does the same for the short screen's smaller padding. */
+        bottom: -2rem;
+        bottom: calc(-2rem - env(safe-area-inset-bottom));
+        margin-bottom: -2rem;
+        margin-bottom: calc(-2rem - env(safe-area-inset-bottom));
+        margin-top: 1rem;
+        padding: 1rem 0;
+        padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+        background: var(--jpf-panel);
+        box-shadow: 0 0 0 100vmax var(--jpf-panel), 0 -1px 0 100vmax var(--jpf-border-1);
+        clip-path: inset(-1px -100vmax 0 -100vmax);
+    }
+    /* The setup row sits inside the sheet, not directly in the gate, so its margin box is pulled down through the sheet's padding as well. */
+    #profiles-gate-overlay .jpf-onboarding-actions.jpf-footer-stuck {
+        margin-bottom: calc(-2rem - var(--jpf-form-pad));
+        margin-bottom: calc(-2rem - env(safe-area-inset-bottom) - var(--jpf-form-pad));
+    }
+    /* A television crops its edges: keep the buttons inside the 5% the logo keeps to. */
+    .jpf-tv #profiles-gate-overlay .profiles-footer.jpf-footer-stuck,
+    .jpf-tv #profiles-gate-overlay .jpf-onboarding-actions.jpf-footer-stuck {
+        padding-bottom: calc(1rem + 5vh);
+    }
+}
+
+/* PIN Entry Form styles */
+.jpf-pin-entry-container {
+    display: flex; flex-direction: column; align-items: center; gap: 2rem;
+}
+.profiles-pin-note {
+    margin: 0; max-width: 26rem; text-align: center; font-size: 0.95rem; opacity: 0.8; line-height: 1.5;
+}
+/* A line of its own on a TV, where a remote's number keys are not the obvious way in. Not a placeholder: the box is too narrow for one. */
+.jpf-pin-keys-hint { display: none; }
+.jpf-tv .jpf-pin-keys-hint { display: block; text-align: center; font-size: 1.1rem; opacity: 0.8; }
+.profiles-pin-error {
+    color: var(--jpf-danger); font-size: 0.9rem; font-weight: 600; text-align: center;
+}
+#jpf-profile-pin-input, #jpf-master-pin-input, #jpf-main-pin-new, #jpf-pin-reset-new, #jpf-pin-reset-code {
+    background: var(--jpf-input-bg); border: 2px solid var(--jpf-input-border);
+    border-radius: var(--jpf-input-r); color: var(--jpf-text-1); font-size: 2.5rem; text-align: center;
+    padding: 12px; width: 17rem; max-width: 100%; letter-spacing: 0.6rem;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    -webkit-text-security: disc;
+}
+/* The mailed code is read off a phone and typed, so it stays visible, and six digits need more room than a PIN's four. */
+#jpf-pin-reset-code {
+    -webkit-text-security: none; width: 17rem; font-size: 2rem; letter-spacing: 0.35rem;
+    height: 2.25rem;
+}
+/* As wide as the code above it and wide enough for the eight digits a PIN may have. The box was 180px and the number scrolled inside it from the fifth digit. */
+#jpf-pin-reset-new { width: 17rem; height: 2.8rem; }
+/* An empty field's placeholder sits on the baseline of the field's own text, so a 1rem
+   placeholder in 2.5rem digits rode low. While it shows, the field takes the
+   placeholder's size; the fixed height above keeps the box size. */
+#jpf-pin-reset-code:placeholder-shown, #jpf-pin-reset-new:placeholder-shown {
+    font-size: 1rem; letter-spacing: normal;
+}
+/* Four dim dots until something is typed, like a phone's lock screen. Drawn as
+   background gradients, not placeholder text: nothing to translate, and a screen reader
+   hears the aria-label, not "bullet bullet". The boxes carry placeholder=" " only so
+   :placeholder-shown (Chromium 47) can tell empty from typed; ::placeholder is Chromium
+   57 and would be dropped on a TV. Not the emailed code: it is six visible digits, so it
+   keeps the word "Code" as its placeholder. */
+#jpf-profile-pin-input:placeholder-shown, #jpf-master-pin-input:placeholder-shown, #jpf-main-pin-new:placeholder-shown,
+#jpf-pin-reset-new:placeholder-shown {
+    background-image:
+        radial-gradient(circle 5px at 50% 50%, var(--jpf-text-3) 3.5px, transparent 5px),
+        radial-gradient(circle 5px at 50% 50%, var(--jpf-text-3) 3.5px, transparent 5px),
+        radial-gradient(circle 5px at 50% 50%, var(--jpf-text-3) 3.5px, transparent 5px),
+        radial-gradient(circle 5px at 50% 50%, var(--jpf-text-3) 3.5px, transparent 5px);
+    background-size: 10px 10px;
+    background-repeat: no-repeat;
+    background-position: calc(50% - 39px) 50%, calc(50% - 13px) 50%, calc(50% + 13px) 50%, calc(50% + 39px) 50%;
+}
+#jpf-create-pin-input, #jpf-edit-pin-input, #jpf-account-pin-input,
+#jpf-self-pin-current, #jpf-self-pin-new, #jpf-self-pin-confirm {
+    -webkit-text-security: disc;
+}
+#jpf-profile-pin-input:focus, #jpf-master-pin-input:focus, #jpf-main-pin-new:focus, #jpf-pin-reset-new:focus, #jpf-pin-reset-code:focus {
+    /* One ring. The accent border and glow that were here sat inside the 2px outline keyboard
+       focus gets below, so a focused box was drawn twice. The outline stays because a
+       television thickens it. */
+    outline: none;
+}
+
+/* Button Styling */
+.profiles-btn {
+    padding: 10px 24px; border: 1.5px solid transparent; border-radius: var(--jpf-btn-radius);
+    font-weight: 600; font-size: 1rem; cursor: pointer;
+    /* One case and one spacing per theme, for every button. The theme's secondary buttons used to set these alone, so BACK sat beside a sentence-case Unlock. */
+    text-transform: var(--jpf-btn2-case);
+    letter-spacing: var(--jpf-btn2-spacing);
+    transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+}
+.profiles-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+}
+.jpf-btn-primary {
+    background-color: var(--jpf-accent); color: var(--jpf-on-accent);
+}
+.jpf-btn-primary:hover,
+.jpf-btn-primary:focus {
+    background-color: var(--jpf-accent-hover); border-color: rgba(255, 255, 255, 0.4);
+    box-shadow: 0 0 12px var(--jpf-accent-a50); transform: translateY(-1px);
+    outline: none;
+}
+.jpf-btn-secondary {
+    background: var(--jpf-btn2-bg); color: var(--jpf-btn2-color);
+    border: var(--jpf-btn2-border);
+    font-weight: var(--jpf-btn2-weight);
+}
+.jpf-btn-secondary:hover,
+.jpf-btn-secondary:focus {
+    background: var(--jpf-btn2-hover-bg); color: var(--jpf-btn2-hover-color);
+    border-color: var(--jpf-btn2-hover-border);
+    box-shadow: var(--jpf-btn2-hover-glow);
+    outline: none;
+}
+.jpf-pin-actions {
+    display: flex; gap: var(--jpf-gap-lg); margin-top: 1rem;
+    width: 100%; max-width: var(--jpf-w-narrow);
+}
+/* Every row of buttons that ends a screen. The way out is last, bottom right; the action
+   is first, on the left. 1.7.2 had it the other way round after each screen had chosen
+   differently; the owner chose this in 1.9.0.4-beta, as on the "Who's watching?" row.
+   A lone way out sits on the right too (an inline flex-end on its row).
+   tests/js/exitbuttons.js. */
+.jpf-actions {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: var(--jpf-gap); flex-wrap: wrap;
+}
+
+/* The confirm and alert boxes. Their width was written inline, where no rule here could widen it, so on a 1080p TV they were a small card on a big screen. */
+.jpf-confirm-dialog-content, .jpf-alert-dialog-content,
+.jpf-prompt-dialog-content, .jpf-select-dialog-content,
+.jpf-libart-dialog-content {
+    /* border-box, because the 24px padding sat on top of a 90% width and on a 360px phone the box ran edge to edge (P2-510). A 16px gutter each side instead. */
+    box-sizing: border-box;
+    max-width: 420px; width: calc(100% - 32px);
+}
+
+/* Profile Creation Form styles */
+/* A column of sections. Below the breakpoint the two stack, so the phone order is unchanged: Profile, Security, Libraries, Restrictions. */
+.jpf-form-col {
+    display: flex; flex-direction: column; gap: 1.5rem;
+    min-width: 0;
+}
+
+/* Two columns once there is room. Everything used to be a phone column: on a desktop
+   this form was a ~440px ribbon with the window empty around it and Save several
+   screens below the name field. */
+@media (min-width: 900px) {
+    .jpf-create-profile-container.is-two-col {
+        max-width: var(--jpf-w-wide);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+        max-height: 85vh;
+    }
+    /* Everything that is not one of the two columns spans both. Naming only
+       .jpf-profile-dialog-actions left the Create form's button row and error line as
+       half-width grid items under the left column. */
+    .jpf-create-profile-container.is-two-col > *:not(.jpf-form-col) {
+        grid-column: 1 / -1;
+    }
+    /* The two columns are rarely the same height (Profile and Security against Libraries),
+       and a short one left a hole beside the card below. Each column takes its row's height
+       and shares the spare room between its cards. The same inside More. Viewing limits is
+       outside both columns and spans them. tests/js/viewwide.js. */
+    .jpf-create-profile-container.is-two-col > .jpf-form-col,
+    .jpf-more-body > .jpf-form-col {
+        align-self: stretch;
+    }
+    .jpf-create-profile-container.is-two-col > .jpf-form-col > .jpf-profile-section,
+    .jpf-more-body > .jpf-form-col > .jpf-profile-section {
+        flex: 1 0 auto;
+    }
+}
+
+.jpf-create-profile-container {
+    width: 100%; max-width: var(--jpf-w-form); box-sizing: border-box;
+    display: flex; flex-direction: column; gap: 1.5rem;
+    background: var(--jpf-sheet-bg); border: var(--jpf-sheet-border);
+    border-radius: var(--jpf-r-lg); box-shadow: var(--jpf-sheet-shadow);
+    /* The padding is a variable because the sticky button row below pulls itself out through it by exactly that much. A short screen changes both in one place. */
+    --jpf-form-pad: 2rem; padding: var(--jpf-form-pad);
+    text-align: left; max-height: 75vh; overflow-y: auto;
+}
+/* Sharing is a card (the accounts one) with the Host and Join sections beside it, and a
+   theme with a sheet drew a second frame round all of it. No frame here: the cards
+   carry the look. This class keeps its blur out of the theme's frost rule. */
+.jpf-create-profile-container.jpf-sheet-bare {
+    background: transparent; border: 0 solid transparent; box-shadow: none;
+}
+.jpf-profile-dialog-actions {
+    margin-top: 1rem; display: flex; justify-content: space-between; width: 100%; gap: var(--jpf-gap);
+}
+/* Save used to scroll out of sight. This form is capped at 75vh and scrolls inside
+   itself, so on a phone and in the single-column layout the button row sat below the
+   fold. A mouse scrolls to it; a remote has nothing to flick, so the form could not be
+   finished (RDB-2).
+
+   Scoped to the scrolling container on purpose: sticky positions against the nearest
+   scrolling ancestor. position: sticky is Chrome 56, so Chromium 53 (webOS 4.x) ignores
+   it. There the row is the last child of the form: still reachable, because the
+   remote's focus move scrolls the focused control into view (_focusVisibly), just not
+   pinned. cssbaseline.js names this.
+
+   The negative margins pull the bar out through the container's 2rem padding so its
+   backdrop spans the full width. The backdrop must be opaque: the container's own
+   background is rgba(255,255,255,0.03), which would let fields show through the
+   buttons. --jpf-panel is each theme's opaque match for its gate background. */
+.jpf-create-profile-container > .jpf-profile-dialog-actions {
+    position: sticky;
+    /* Sticky stops at the container's padding edge, not the border edge, so bottom: 0 left the container's 2rem of padding showing under the bar (P2-503). */
+    bottom: calc(var(--jpf-form-pad) * -1);
+    z-index: 2;
+    margin: 1rem calc(var(--jpf-form-pad) * -1) calc(var(--jpf-form-pad) * -1);
+    padding: 1rem var(--jpf-form-pad);
+    /* Not 100%: with padding and the negative margins the bar was 4rem wider than the column. Auto stretches it to the column plus the bleed. */
+    width: auto;
+    background: var(--jpf-panel);
+    border-top: 1px solid var(--jpf-border-1);
+}
+.jpf-dialog-action-buttons {
+    display: flex; gap: var(--jpf-gap);
+}
+/* A fixed red under white text on every theme: --jpf-danger is a light coral on the dark themes, and white on it is under 3:1. (colortokens.js lists this as the one filled red.) */
+.jpf-btn-danger {
+    background: rgba(230,0,0,0.85); color:#fff; border:none;
+}
+/* The trigger, not the confirmation. Delete Profile and Delete Group sat beside Save as
+   equally solid red buttons, giving the destructive option the weight of the safe one.
+   jpf-btn-danger stays filled because it is also the Confirm button on the dialog these
+   open, where loud red is right. */
+.jpf-btn-danger-quiet {
+    background: transparent; color: var(--jpf-danger-quiet);
+    border: 1.5px solid var(--jpf-danger-a40);
+}
+.jpf-btn-danger-quiet:hover,
+.jpf-btn-danger-quiet:focus {
+    background: var(--jpf-danger-a15);
+    border-color: var(--jpf-danger);
+    color: var(--jpf-danger);
+    outline: none;
+}
+.jpf-btn-danger:hover,
+.jpf-btn-danger:focus {
+    background: rgba(200,0,0,0.95);
+    outline: none;
+}
+
+/* Mobile Responsiveness Media Queries */
+@media (max-width: 480px) {
+    #profiles-floating-bubble.profiles-floating-fallback {
+        left: 12px;
+        right: auto;
+        bottom: 12px;
+        left: calc(12px + env(safe-area-inset-left));
+        bottom: calc(12px + env(safe-area-inset-bottom));
+    }
+}
+/* Wrap the Bonfire join row on very small phones so the button does not overflow or clip its label. Was 360px; now the one phone breakpoint, which wraps it a little earlier. */
+@media (max-width: 480px) {
+    /* The row is flex with no wrap, so the two 100% items shared it and the field was squeezed to 22px. */
+    .bonfire-join-row { flex-wrap: wrap !important; }
+    #bonfire-join-input,
+    #bonfire-join-btn {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+}
+@media (max-width: 480px) {
+    .profiles-title {
+        font-size: 2.2rem;
+        margin-bottom: 2rem;
+    }
+    .profiles-home-section {
+        padding: 1.25rem 1rem;
+        margin-bottom: 1.5rem;
+        border-radius: var(--jpf-r-md);
+    }
+    .profiles-home-title {
+        font-size: 1.25rem;
+    }
+    .profiles-grid {
+        gap: 1.5rem;
+    }
+    /* Stacked, the main action is on top and the way out at the bottom, the same place as on every screen. */
+    .jpf-profile-dialog-actions {
+        flex-direction: column-reverse;
+    }
+    .jpf-dialog-action-buttons {
+        width: 100%;
+    }
+    .jpf-dialog-action-buttons button, #jpf-edit-delete-btn {
+        flex: 1;
+        width: 100%;
+        text-align: center;
+    }
+    /* Half the row was too narrow for "Delete Profile" in most themes, so it broke onto two
+       lines and stood taller than Cancel. It takes the room its words need; Cancel has the
+       rest. */
+    #jpf-edit-delete-btn {
+        flex: 1 0 auto;
+        width: auto;
+        white-space: nowrap;
+    }
+}
+.jpf-form-group,
+.bonfire-form-group {
+    display: flex; flex-direction: column; gap: 0.5rem;
+}
+.jpf-form-group label,
+.bonfire-form-group label {
+    font-size: 0.9rem; font-weight: 600; color: var(--jpf-text-2);
+}
+.jpf-form-group input[type="text"],
+.bonfire-form-group input[type="text"],
+.bonfire-form-group input[type="email"],
+.jpf-form-group input[type="email"],
+.jpf-form-group input[type="password"] {
+    background: var(--jpf-input-bg); border: 1px solid var(--jpf-input-border);
+    border-radius: var(--jpf-input-r); padding: 10px; color: var(--jpf-text-1); font-size: 1rem;
+}
+/* A field's placeholder took the browser's grey (#757575) in every theme, 3.4:1 on
+   Bonfire's field. It takes the theme's quiet text color instead. Two rules, not one
+   list: a browser that cannot read one pseudo-element drops the whole rule, and
+   Chromium 53 only knows the prefixed one. */
+#profiles-gate-overlay input::-webkit-input-placeholder, #profiles-gate-overlay textarea::-webkit-input-placeholder,
+.jpf-trap-surface input::-webkit-input-placeholder, .jpf-trap-surface textarea::-webkit-input-placeholder,
+.jpf-create-profile-container input::-webkit-input-placeholder, .jpf-create-profile-container textarea::-webkit-input-placeholder {
+    color: var(--jpf-text-2); opacity: 1;
+}
+#profiles-gate-overlay input::placeholder, #profiles-gate-overlay textarea::placeholder,
+.jpf-trap-surface input::placeholder, .jpf-trap-surface textarea::placeholder,
+.jpf-create-profile-container input::placeholder, .jpf-create-profile-container textarea::placeholder {
+    color: var(--jpf-text-2); opacity: 1;
+}
+.jpf-form-group select {
+    background: var(--jpf-input-bg) var(--jpf-chevron) no-repeat right 12px center;
+    background-size: 20px;
+    border: 1px solid var(--jpf-input-border);
+    border-radius: var(--jpf-input-r); padding: 10px; color: var(--jpf-text-1); font-size: 1rem;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    padding-right: 36px;
+}
+.jpf-form-group select option {
+    background-color: var(--jpf-panel);
+    color: var(--jpf-text-1);
+}
+.jpf-form-group input:focus, .jpf-form-group select:focus,
+.bonfire-form-group input[type="email"]:focus {
+    border-color: var(--jpf-accent); outline: none;
+    box-shadow: 0 0 10px var(--jpf-accent-a40);
+}
+.jpf-avatar-color-picker {
+    display: flex; flex-wrap: wrap; gap: var(--jpf-gap);
+}
+.jpf-color-dot {
+    width: 32px; height: 32px; border-radius: 50%; cursor: pointer;
+    border: 2px solid transparent; transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.jpf-color-dot:hover,
+.jpf-color-dot:focus {
+    border-color: var(--jpf-text-2);
+    transform: scale(1.1);
+    outline: none;
+}
+.jpf-color-dot.active {
+    border-color: var(--jpf-text-1); transform: scale(1.1);
+}
+/* No max-height, for the same reason as .jpf-libart-list below. Capped at 140px it showed
+   about four of a real server's twenty libraries in a box that scrolled inside a form
+   that scrolled, which made the most important setting on this form the fiddliest. */
+.jpf-library-checklist {
+    background: var(--jpf-surface-2); border-radius: var(--jpf-r-md);
+    padding: 10px; display: flex; flex-direction: column; gap: 0.5rem;
+    border: 1px solid var(--jpf-border-1);
+}
+/* Per-library artwork rows in the edit form (issue #19). */
+/* Deliberately no max-height and no overflow. This list scrolled inside a form that
+   also scrolled, next to a second scrolling list: three nested scroll areas, and on a
+   D-pad no way to tell which one the remote had. The dialog is the only scroller now. */
+.jpf-libart-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: var(--jpf-surface-2);
+    border: 1px solid var(--jpf-border-1);
+    border-radius: var(--jpf-r-md);
+    padding: 8px;
+}
+/* Only there to say what the second column is. Hidden with the controls it labels and out of the accessibility tree either way, so a remote does not step through a table header. */
+.jpf-libart-head {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--jpf-gap);
+    padding: 2px 8px 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--jpf-text-3);
+}
+.jpf-libart-list.jpf-show-artwork .jpf-libart-head {
+    display: flex;
+}
+/* Artwork is opt-in. Without this every library on the server carried an empty picture slot and an unlabelled dropdown. */
+.jpf-libart-thumb,
+.jpf-libart-mode,
+.jpf-libart-choose {
+    display: none;
+}
+.jpf-libart-list.jpf-show-artwork .jpf-libart-row.jpf-libart-has-art .jpf-libart-thumb {
+    display: flex;
+}
+.jpf-libart-list.jpf-show-artwork .jpf-libart-mode {
+    display: block;
+}
+.jpf-libart-list.jpf-show-artwork .jpf-libart-choose {
+    display: inline-flex;
+}
+.jpf-libart-toggle {
+    margin-top: 10px !important;
+    font-size: 0.88rem !important;
+}
+.jpf-libart-explainer {
+    margin-top: 6px;
+}
+.jpf-libart-row {
+    display: flex;
+    align-items: center;
+    /* Wrap rather than crush the name. The row is thumb + name + mode, and in a narrow
+       dialog the name was the only flexible part and ellipsised to "3D Movi…" while the
+       select kept its width. */
+    flex-wrap: wrap;
+    gap: var(--jpf-gap);
+    padding: 6px 8px;
+    border-radius: var(--jpf-r-sm);
+    background: var(--jpf-surface-2);
+}
+/* No display here. It is hidden by the grouped rule above and shown by
+   .jpf-libart-list.jpf-show-artwork .jpf-libart-row.jpf-libart-has-art. Declaring
+   display:flex in this block would outrank the first (same specificity, later in the
+   sheet) and put the empty slot back on every row. */
+.jpf-libart-thumb {
+    width: 44px;
+    height: 26px;
+    flex-shrink: 0;
+    order: 2;
+    border-radius: var(--jpf-r-sm);
+    background-color: var(--jpf-surface-3);
+    background-size: cover;
+    background-position: center;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    color: var(--jpf-text-3);
+}
+/* Wraps the tick, thumbnail and name: the part of the row that is one target.
+   initTVCheckboxes binds to .jpf-library-check-label, which is how a remote toggles it;
+   Enter does not tick a native checkbox. */
+.jpf-libart-check {
+    flex: 1 1 220px;
+    min-width: 0;
+    margin-left: 0;
+}
+.jpf-libart-name {
+    /* Enough to read a real library name before anything else gives. */
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.9rem;
+}
+.jpf-libart-mode {
+    flex-shrink: 0;
+    width: auto !important;
+    min-width: 100px;
+    padding: 4px 6px !important;
+    font-size: 0.82rem !important;
+    margin: 0 !important;
+}
+/* Kept in the layout when hidden so rows do not jump as modes change. */
+.jpf-libart-choose {
+    flex-shrink: 0;
+}
+.jpf-library-check-label {
+    display: flex !important; align-items: center !important; gap: 0.6rem; cursor: pointer;
+    font-size: 0.95rem; color: var(--jpf-text-1);
+    border-radius: var(--jpf-r-sm); padding: 4px 8px; margin-left: -8px;
+    transition: background 0.2s, color 0.2s;
+    position: relative !important;
+}
+.jpf-library-check-label input {
+    cursor: pointer; accent-color: var(--jpf-accent);
+    position: relative !important;
+    opacity: 1 !important;
+    width: 18px !important;
+    height: 18px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    flex-shrink: 0 !important;
+}
+.jpf-library-check-label:focus, .jpf-library-check-label:hover {
+    background: var(--jpf-surface-2);
+    color: var(--jpf-text-1);
+    outline: none;
+}
+.jpf-library-check-label:focus input, .jpf-library-check-label:hover input {
+    box-shadow: 0 0 8px var(--jpf-accent-a60);
+}
+/* ── Titled sections in the create/edit forms ───────────────────── */
+.jpf-profile-section {
+    background: var(--jpf-card-bg);
+    border: 1px solid var(--jpf-card-border);
+    border-radius: var(--jpf-r-md);
+    padding: 1rem 1.15rem 1.15rem;
+    margin-bottom: 1.25rem;
+}
+.jpf-profile-section-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    padding-bottom: 0.75rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--jpf-card-border);
+}
+.jpf-profile-section-icon {
+    font-size: 1.35rem;
+    color: var(--jpf-accent);
+    flex-shrink: 0;
+    line-height: 1.3;
+}
+.jpf-profile-section-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.jpf-profile-section-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--jpf-text-1);
+    margin: 0;
+    line-height: 1.3;
+}
+.jpf-profile-section-subtitle {
+    font-size: 0.8rem;
+    color: var(--jpf-text-3);
+    line-height: 1.35;
+}
+.jpf-profile-section-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+}
+/* Sections already space their children, so the per-field margin of the flat layout would double up here. */
+.jpf-profile-section-body .jpf-form-group {
+    margin-bottom: 0;
+}
+
+/* ── First-time setup (1.7.2) ───────────────────────────────────────
+   Margins, not flex gap: setup runs on televisions first. */
+/* Every step is one centered column: heading, a line of text, the field or choices, the
+   buttons. Welcome and the PIN were centered and the four steps between left-aligned,
+   so content jumped sideways between steps. Fields and choice cards fill the column. */
+.jpf-onboarding { text-align: center; }
+.jpf-onboarding .bonfire-form-group label { text-align: center; }
+.jpf-onboarding .bonfire-form-group input { text-align: left; }
+.jpf-onboarding .jpf-choice, .jpf-onboarding .jpf-theme-option { text-align: left; }
+.jpf-onboarding .jpf-onboarding-actions { justify-content: center; }
+/* A step taller than the screen (the theme step) does not scroll inside itself. The gate
+   scrolls and the button row sticks to its bottom (_pinSetupRow, .jpf-footer-stuck),
+   which a row inside a second scroll box could not do against the screen. */
+.jpf-onboarding.jpf-step-tall { max-height: none; overflow: visible; }
+.jpf-onboarding-actions > * + * { margin-left: var(--jpf-gap); }
+/* The PIN screen's column already spaces its rows. */
+.jpf-pin-actions.jpf-onboarding-actions { margin-top: 0 !important; justify-content: center; }
+/* Welcome's mark, over the title, in the theme's accent. */
+.jpf-onboarding-mark {
+    display: block; margin: 0 auto 0.5rem auto;
+    font-size: 3.5rem; color: var(--jpf-accent);
+}
+/* Progress, one dot a step: done is filled, the current one is wide, the rest are rings.
+   Shape as well as color, so a low-contrast theme (the high-contrast one) still shows
+   where you are. Margins, not gap: it runs on televisions. */
+.jpf-onboarding-dots { display: flex; justify-content: center; margin: 0 0 1.25rem 0; }
+.jpf-onboarding-dot {
+    display: block; box-sizing: border-box; width: 10px; height: 10px; margin: 0 4px;
+    border-radius: 999px; border: 2px solid var(--jpf-accent); background: transparent; opacity: 0.45;
+}
+.jpf-onboarding-dot.is-done { background: var(--jpf-accent); opacity: 0.75; }
+.jpf-onboarding-dot.is-current { width: 28px; background: var(--jpf-accent); opacity: 1; }
+.jpf-pin-entry-container > .jpf-onboarding-dots { margin-bottom: 0; }
+/* Skip: the quiet button beside the main one. */
+.jpf-btn-text {
+    background: transparent; border-color: transparent; color: var(--jpf-accent-text, var(--jpf-accent));
+    box-shadow: none; text-decoration: underline;
+}
+.jpf-btn-text:hover, .jpf-btn-text:focus {
+    background: transparent; border-color: transparent; box-shadow: none; outline: 2px solid var(--jpf-accent);
+    outline-offset: 2px; transform: none;
+}
+/* Under "Manage Profiles": the badges on each tile are status, not buttons (P2-112). */
+.jpf-manage-hint {
+    margin: -0.5rem 0 1.5rem 0;
+    text-align: center;
+    font-size: 0.95rem;
+    color: var(--jpf-text-2);
+}
+.jpf-onboarding-text {
+    margin: 0 0 1.5rem 0;
+    font-size: 1rem;
+    line-height: 1.55;
+    opacity: 0.85;
+    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
+}
+.jpf-onboarding-check {
+    display: inline-flex !important;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 600;
+    margin-left: 0;   /* the library label's -8px pulled the centered row off the line */
+}
+.jpf-onboarding-check input { margin: 0 0.5rem 0 0 !important; width: 18px; height: 18px; accent-color: var(--jpf-accent); }
+.jpf-onboarding .jpf-form-hint { margin: 4px 0 1.5rem 0; text-align: center; opacity: 0.8; font-size: 0.85rem; }
+.jpf-onboarding-label { font-weight: 600; margin-bottom: 10px; }
+.jpf-onboarding-choices > * + * { margin-top: var(--jpf-gap); }
+.jpf-onboarding-actions { margin-top: 2rem !important; }
+.jpf-onboarding .profiles-pin-error { margin-top: 1rem; }
+
+/* Email (1.7.2). A text button for the side paths ("Forgot PIN?", "Send a new code") so
+   they do not compete with the buttons that finish the screen. Its focus ring is a
+   plain :focus because :focus-visible is Chrome 86 and a TV reaches these with the
+   remote (see .jpf-profile-section :focus below). */
+.jpf-text-link {
+    background: none; border: 0; padding: 6px 2px; margin: 0;
+    color: var(--jpf-accent-text, var(--jpf-accent)); font: inherit; font-size: 0.9rem; font-weight: 600;
+    text-decoration: underline; cursor: pointer;
+}
+.jpf-text-link:hover { opacity: 0.85; }
+.jpf-text-link:focus { outline: 2px solid var(--jpf-accent); outline-offset: 3px; border-radius: var(--jpf-r-sm); }
+.jpf-text-link[hidden] { display: none; }
+.jpf-onboarding .jpf-text-link { margin-top: 0.5rem; }
+.jpf-inline-row { display: flex; gap: var(--jpf-gap); flex-wrap: wrap; align-items: center; }
+.jpf-inline-row > input { flex: 1 1 180px; min-width: 0; }
+.jpf-inline-row > .profiles-btn { padding: 10px 15px; }
+.jpf-email-address { flex: 1 1 180px; min-width: 0; font-weight: 600; word-break: break-all; }
+.jpf-email-check { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.jpf-email-check input { accent-color: var(--jpf-accent); cursor: pointer; }
+
+/* ── Viewing hours (1.7.2) ──────────────────────────────────────────
+   The tile's line ("45 min left") sits under the name like the signed-in badge, quieter,
+   and turns bold in the name's color once the profile is out of time (P2-205, below). */
+.jpf-profile-viewing {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    opacity: 0.75;
+    margin-top: 2px;
+}
+/* Not the warning color: --jpf-warn is mustard on Jellyfin Light's grey, about 3:1, and
+   this line says why a tile will not open. The name's own color reads on every theme
+   (themes.js holds that), and the dimmed avatar below carries the "no". */
+.jpf-profile-viewing.is-out { color: var(--jpf-name-color); opacity: 1; font-weight: 700; }
+/* Not on the focused tile: opacity fades the ring with the picture, and the tile the remote is on must be findable. */
+.jpf-profile-card.is-out:not(:focus) .jpf-profile-avatar { opacity: 0.55; }
+.jpf-viewing-days { margin-top: 0.5rem; transition: opacity 0.2s ease; }
+.jpf-viewing-days.is-inert { opacity: 0.45; }
+.jpf-viewing-day { display: flex; align-items: center; gap: var(--jpf-gap); flex-wrap: wrap; margin-bottom: 6px; }
+.jpf-viewing-dayname { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 5.5rem; cursor: pointer; }
+.jpf-viewing-dayname input { accent-color: var(--jpf-accent); cursor: pointer; }
+.jpf-viewing-day select { flex: 1 1 7rem; min-width: 0; }
+.jpf-viewing-dash { opacity: 0.6; }
+/* On a phone the day, two times and a dash do not fit one line, and the end time fell to a line with no day beside it. The day takes a line, the times share the next. */
+@media (max-width: 480px) {
+    .jpf-viewing-dayname { flex: 1 1 100%; }
+    .jpf-no-flex-gap .jpf-viewing-day > .jpf-viewing-dayname + select { margin-left: 0; }
+}
+.jpf-viewing-now { font-weight: 600; }
+.jpf-viewing-asked { color: var(--jpf-warn); font-weight: 600; }
+.jpf-actions-wrap { justify-content: center; }
+
+/* Other accounts on this screen (issue #39): one row per account, its Remove at the end. */
+.jpf-link-row { display: flex; align-items: center; gap: var(--jpf-gap); margin-bottom: 8px; }
+.jpf-link-name { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: break-word; overflow-wrap: anywhere; }
+.jpf-link-name .jpf-form-hint { font-weight: 400; margin-top: 2px; }
+
+/* ── "More settings" under a profile form's Basics (1.7.2) ──────────
+   A <details>: closed until asked for, opened with Enter on a remote. The caret is
+   drawn by us, so the browser's marker is hidden in both ways Chromium spells it. */
+.jpf-more {
+    border-top: 1px solid var(--jpf-border-1);
+    padding-top: 0.75rem;
+}
+.jpf-more > summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.75rem 0.5rem;
+    border-radius: var(--jpf-r-sm);
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+}
+.jpf-more > summary::-webkit-details-marker { display: none; }
+.jpf-more > summary:hover { background: var(--jpf-surface-1); }
+.jpf-more > summary:focus { outline: 2px solid var(--jpf-accent); outline-offset: 2px; }
+.jpf-more-icon { color: var(--jpf-accent); font-size: 1.35rem; }
+.jpf-more-label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.jpf-more-title { font-size: 1.05rem; font-weight: 700; color: var(--jpf-text-1); }
+.jpf-more-hint { font-size: 0.8rem; color: var(--jpf-text-3); }
+.jpf-more-caret { transition: transform 0.2s; }
+.jpf-more[open] .jpf-more-caret { transform: rotate(180deg); }
+.jpf-more-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    margin-top: 1rem;
+}
+/* The same two columns as the Basics above, at the same width. */
+@media (min-width: 900px) {
+    .jpf-more-body {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+    }
+}
+/* Viewing limits in two halves: the limits and their note, then the times. One column
+   (halves stacked, the phone order) until the form has two, then side by side, in the
+   same grid-with-a-flex-fallback shape as .jpf-more-body. */
+.jpf-viewing-split, .jpf-viewing-side {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    min-width: 0;
+}
+.jpf-no-flex-gap .jpf-viewing-split > * + *,
+.jpf-no-flex-gap .jpf-viewing-side > * + * { margin-top: 1.1rem; }
+/* "Same device as X?" and its two buttons, on the devices screen. Their margin is zeroed here,
+   not in their style attribute: an attribute beats every rule in the sheet, so the fallback
+   below never reached them and on webOS 4.5 the buttons touched (tests/js/cssbaseline.js). */
+.jpf-device-lookalike > .profiles-btn { margin: 0 !important; }
+.jpf-no-flex-gap .jpf-device-lookalike > * { margin: 0 6px 6px 0 !important; }
+@media (min-width: 900px) {
+    .jpf-viewing-split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 1.5rem;
+        align-items: start;
+    }
+    .jpf-no-flex-gap .jpf-viewing-split > * + * { margin-top: 0; }
+}
+@supports not (display: grid) {
+    .jpf-no-flex-gap .jpf-viewing-split > * + * { margin-top: 1.1rem; }
+}
+/* A fold on a one-column screen (Your account) stays one column at any width. The class is on the <details>, so this outranks the two-column rule above. */
+.jpf-more.jpf-more-single > .jpf-more-body {
+    display: flex;
+    flex-direction: column;
+}
+@media (prefers-reduced-motion: reduce) {
+    .jpf-more-caret { transition: none; }
+}
+
+/* Header row inside a section, e.g. "Enabled Libraries | Select all". Wraps rather than squashing the label on narrow phones. */
+.jpf-section-inline-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.35rem;
+}
+
+.jpf-form-hint-warn {
+    /* Not the warning color, for the reason at .jpf-profile-viewing.is-out: mustard is about 2:1 on white. The text color, bold, reads everywhere. */
+    color: var(--jpf-text-1) !important; font-weight: 600;
+}
+.jpf-form-error {
+    color: var(--jpf-danger);
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-align: center;
+    padding: 8px 12px;
+    background: var(--jpf-danger-a15);
+    border-radius: var(--jpf-r-md);
+    border: 1px solid var(--jpf-danger-a25);
+}
+
+.jpf-image-upload-row {
+    display: flex;
+    align-items: center;
+    gap: var(--jpf-gap);
+    flex-wrap: wrap;
+}
+.jpf-image-upload-preview {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem; font-weight: bold; text-transform: uppercase;
+    overflow: hidden;
+    border: 2px solid var(--jpf-border-3);
+    flex-shrink: 0;
+}
+.jpf-image-upload-btn {
+    /* The phone rule below makes it width: 100%, and with the default content-box the padding and border added on top, so it ran past its panel in every theme. */
+    box-sizing: border-box;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 20px;
+    font-size: 0.95rem;
+    align-self: flex-start;
+}
+
+.jpf-device-delete-btn {
+    background: transparent; border: none; color: var(--jpf-danger);
+    cursor: pointer; padding: 6px; border-radius: var(--jpf-r-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; flex-shrink: 0;
+    transition: background 0.2s;
+}
+.jpf-device-delete-btn:hover {
+    background: var(--jpf-danger-a15);
+}
+/* One focus rule. A second one at the same specificity used to win with !important
+   over nothing but its twin. No outline:none: the tint alone is not findable on a TV. */
+.jpf-device-delete-btn:focus {
+    background: var(--jpf-danger-a25);
+    outline: 2px solid var(--jpf-danger);
+    outline-offset: 1px;
+}
+/* Rename and merge sit in the same row as Forget and had no rule, so they rendered as
+   default browser buttons (a bordered grey box in the system font) beside a styled
+   icon. Shipped that way in 1.5.10. Same geometry as Forget; only the color differs,
+   because only Forget destroys anything. */
+.jpf-device-rename-btn, .jpf-device-merge-btn {
+    background: transparent; border: none; color: var(--jpf-text-2);
+    cursor: pointer; padding: 6px; border-radius: var(--jpf-r-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; flex-shrink: 0;
+    transition: background 0.2s;
+}
+.jpf-device-rename-btn:hover, .jpf-device-merge-btn:hover {
+    background: var(--jpf-surface-2);
+}
+/* All three were emoji (a pencil, a wastebasket, a double arrow), the only raw emoji
+   left in the product. A TV without a color emoji font draws empty boxes, and the three
+   did not match in weight. material-icons is what the rest of the interface uses and is
+   loaded before any of this is on screen. Sized once here for all three, so they cannot
+   drift apart. */
+.jpf-device-rename-btn .material-icons,
+.jpf-device-merge-btn .material-icons,
+.jpf-device-delete-btn .material-icons {
+    font-size: 1.15rem;
+    line-height: 1;
+}
+/* Keyboard focus must be visible: these are reached with Tab on a desktop and a remote
+   on a TV, where a background tint alone is not enough. The .jpf-tv block outranks this
+   and adds a thicker ring. */
+.jpf-device-rename-btn:focus, .jpf-device-merge-btn:focus {
+    background: var(--jpf-surface-2);
+    outline: 2px solid var(--jpf-accent);
+    outline-offset: 1px;
+}
+
+/* The dropdown is absolutely positioned so it overlays the following fields instead of
+   pushing the form around. Its colors and max-height are in the single
+   .jpf-devices-dropdown-list block further down; this one carries only positioning.
+   Both used to set max-height and overflow-y at the same specificity, so the 240px here
+   never applied. */
+.jpf-devices-dropdown-list {
+    position: absolute;
+    top: 100%; left: 0; right: 0;
+    z-index: 10000;
+    margin-top: 4px;
+}
+
+/* Phones: reclaim horizontal space so the section chrome does not eat the width the fields need. */
+@media (max-width: 480px) {
+    .jpf-profile-section {
+        padding: 0.85rem 0.8rem 0.9rem;
+        margin-bottom: 1rem;
+        border-radius: var(--jpf-r-md);
+    }
+    .jpf-profile-section-body { gap: 0.95rem; }
+    .jpf-profile-section-title { font-size: 1rem; }
+    .jpf-profile-section-subtitle { font-size: 0.75rem; }
+    .jpf-image-upload-btn { width: 100%; }
+}
+
+/* TV / D-pad: the focus ring must be obvious across a room, and a focused control in a scrolling section must scroll itself into view, not sit behind a section header. */
+/* This rule must stay standalone, and dropping it is not harmless. :focus-visible is
+   Chrome 86, so every TV (floor: Chromium 53) discards the whole rule as an unparseable
+   selector: the one rule written for televisions was the one they could not see.
+
+   So a plain :focus carries the ring on old browsers, and the :not(:focus-visible) rule
+   takes it back off for pointer focus on browsers new enough to tell the difference.
+   Old parsers drop that second rule, which is what makes the pair safe: each browser
+   reads only the half it understands. */
+.jpf-profile-section :focus {
+    outline: 2px solid var(--jpf-accent);
+    outline-offset: 2px;
+    scroll-margin-top: 4rem;
+    scroll-margin-bottom: 4rem;
+}
+.jpf-profile-section :focus:not(:focus-visible) {
+    outline: none;
+}
+.jpf-profile-section :focus-visible {
+    outline: 2px solid var(--jpf-accent);
+    outline-offset: 2px;
+    scroll-margin-top: 4rem;
+    scroll-margin-bottom: 4rem;
+}
+
+.jpf-tag-editor {
+    display: flex; flex-direction: column; gap: 8px;
+}
+.jpf-tag-chip-list {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    background: var(--jpf-surface-2); border-radius: var(--jpf-r-md);
+    border: 1px solid var(--jpf-border-1);
+    padding: 8px; min-height: 40px;
+    max-height: 120px; overflow-y: auto;
+    align-content: flex-start;
+}
+/* The label is an attribute, not a string here. It was the one piece of user-facing copy
+   that could not be translated, since CSS content is not reachable from t(): a Polish
+   household read one English sentence in a translated form. validate.js now fails on
+   any content: string literal in this file. */
+.jpf-tag-chip-list[data-empty="true"]::before {
+    content: attr(data-empty-label);
+    font-size: 0.8rem; color: var(--jpf-text-3);
+    align-self: center;
+}
+.jpf-tag-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--jpf-accent-a18);
+    border: 1px solid var(--jpf-accent-a45);
+    color: var(--jpf-text-1); border-radius: 999px;
+    padding: 3px 6px 3px 12px; font-size: 0.85rem;
+    max-width: 100%; word-break: break-word;
+}
+.jpf-tag-chip-remove {
+    background: transparent; border: none; color: var(--jpf-text-2);
+    cursor: pointer; font-size: 1rem; line-height: 1;
+    padding: 0; width: 18px; height: 18px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s, color 0.2s;
+}
+.jpf-tag-chip-remove:hover, .jpf-tag-chip-remove:focus {
+    background: var(--jpf-border-3); color: var(--jpf-text-1); outline: none;
+}
+.jpf-tag-input-row {
+    display: flex; gap: 8px;
+}
+.jpf-tag-input-row .jpf-tag-input {
+    flex: 1; min-width: 0;
+}
+.jpf-tag-input-row .jpf-tag-add-btn {
+    padding: 8px 18px; font-size: 0.9rem; flex-shrink: 0;
+}
+.jpf-form-hint {
+    font-size: 0.78rem;
+    color: var(--jpf-text-3);
+    margin-top: -0.2rem;
+    text-align: left;
+    position: relative !important;
+    display: block !important;
+}
+/* The block above keeps a theme's absolute or flex rules from pulling a hint over its
+   neighbors (1.0.35). Being !important it also beat an inline display:none, so hints the
+   form hid (no days ticked, the artwork explainer) showed all the time. A hint is hidden
+   with the hidden attribute now, and this outranks the block. */
+.jpf-form-hint[hidden] {
+    display: none !important;
+}
+
+/* Switch-Profile bubble — fade transition */
+#profiles-floating-bubble {
+    transition: opacity 0.15s ease;
+}
+#profiles-floating-bubble.profiles-bubble-hiding {
+    opacity: 0 !important;
+    pointer-events: none;
+}
+/* Fallback bubble: fade transition (positioning is left to the ID rule above). */
+.profiles-floating-fallback {
+    transition: opacity 0.15s ease;
+}
+.profiles-floating-fallback.profiles-bubble-hiding {
+    opacity: 0 !important;
+    pointer-events: none;
+}
+
+/* Keyframe Animations */
+.jpf-anim-fade-in {
+    animation: fadeIn 0.4s cubic-bezier(0.165, 0.84, 0.44, 1) forwards;
+}
+@keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.96) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Devices Dropdown Styles */
+/* Allowed Devices is the one hand-built control among native selects, directly above two
+   of them. It is multi-select with checkboxes, so it cannot be a <select>; it borrows
+   their appearance, chevron included, instead of a text arrow. */
+.jpf-devices-dropdown-trigger {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--jpf-input-bg) var(--jpf-chevron) no-repeat right 12px center;
+    background-size: 20px;
+    border: 1px solid var(--jpf-input-border);
+    border-radius: var(--jpf-input-r);
+    padding: 10px;
+    padding-right: 36px;
+    color: var(--jpf-text-1);
+    font-size: 1rem;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.jpf-devices-dropdown-trigger:focus {
+    outline: none;
+    border-color: var(--jpf-accent) !important;
+    box-shadow: 0 0 10px var(--jpf-accent-a50) !important;
+}
+/* background-color, not background: the shorthand would reset the chevron in this element's background-image. */
+.jpf-devices-dropdown-trigger:hover {
+    background-color: var(--jpf-surface-2);
+}
+.jpf-devices-dropdown-list {
+    background: var(--jpf-panel);
+    border: 1px solid var(--jpf-border-2);
+    border-radius: var(--jpf-r-sm);
+    max-height: 250px;
+    overflow-y: auto;
+    box-shadow: 0 4px 15px var(--jpf-shadow-3);
+}
+.jpf-device-dropdown-item {
+    display: flex;
+    align-items: center;
+    /* gap, not margins on the children: in a profile's list this row holds a label alone,
+       and in Settings -> Your account a name and three action buttons (rename, merge,
+       forget). Declared here, not in a second block for the same selector (see the note on
+       the positioning rule above). The Chromium 53 margin fallback is in the flex-gap
+       section. */
+    gap: 8px;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--jpf-border-1);
+    transition: background 0.2s;
+}
+.jpf-device-dropdown-item:hover {
+    background: var(--jpf-surface-1);
+}
+.jpf-device-dropdown-item:focus-within {
+    background: var(--jpf-surface-1);
+}
+/* Settings -> Your account -> Devices: the same rows, drawn open rather than in a
+   dropdown, because here the devices are the thing being managed. */
+.jpf-device-list {
+    background: var(--jpf-panel);
+    border: 1px solid var(--jpf-border-2);
+    border-radius: var(--jpf-r-sm);
+    max-height: 360px;
+    overflow-y: auto;
+    margin-bottom: 8px;
+}
+.jpf-device-list .jpf-device-dropdown-item:last-child { border-bottom: 0; }
+/* ── The Chromium 53 floor ────────────────────────────────────────
+   webOS 4.x (2018 and 2019 LG sets) is Chromium 53 and stays there; webOS 5 (68) and
+   Tizen 6.0 (76) are above it, so what holds on 53 holds on them. Everything below is
+   here because a declaration the floor cannot parse is dropped silently, and a rule it
+   cannot parse is dropped whole.
+
+   The pattern is the one the color-mix block at the top uses: state the old way first,
+   or guard the new way with @supports. Do not reach for a JavaScript check when the
+   cascade can answer it. */
+
+/* aspect-ratio is Chrome 88, and without it these tiles have no height and the avatar
+   library collapses to an empty strip. The padding-top trick needs the image out of
+   flow, so it is guarded, not layered: a modern browser applies none of it. */
+@supports not (aspect-ratio: 1 / 1) {
+    .jpf-avatar-library-item {
+        position: relative;
+        height: 0;
+        padding-top: 100%;
+    }
+    .jpf-avatar-library-item img {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+    }
+}
+
+/* The library is a grid, and grid is Chrome 57: on webOS 4.5 (Chromium 53) it was a
+   block of buttons with no size. A wrapping row of fixed 56px tiles instead, spaced with
+   margins because that browser has no flex gap either. The padding-top trick above sizes
+   against the container's width, which a fixed tile must not, so it is undone here.
+   Only where grid is missing. */
+@supports not (display: grid) {
+    .jpf-avatar-library-grid {
+        display: flex;
+        flex-wrap: wrap;
+    }
+    .jpf-avatar-library-item {
+        width: 56px;
+        height: 56px;
+        padding-top: 0;
+        margin: 0 8px 8px 0;
+    }
+}
+
+/* ── Flex gap, replaced with margins where it does nothing ────────
+   Flex gap is Chrome 84. On both TV baselines every flex gap is ignored and the
+   children sit flush: 34 containers, which is most of why the gate looked like bars
+   rather than cards.
+
+   Gated on a measured class, not on @supports. A feature query for gap answers TRUE on
+   Chromium 68 and later (grid gap shipped in 66 and the query cannot tell the layout
+   modes apart), so it says yes on exactly the devices where flex gap does nothing.
+   See _supportsFlexGap, which measures a probe.
+
+   Three shapes, the third being the awkward one:
+     column        margin-top on every child but the first
+     row           margin-left on every child but the first
+     row + wrap    half the gap on both sides of every child
+
+   Wrapping containers get symmetric half-margins, not one trailing margin, because
+   .profiles-grid is centered: a trailing margin would push every row off-center by half
+   a gap. The cost is half a gap of padding at the container edges. */
+.jpf-no-flex-gap .jpf-picture-sources > * + * { margin-top: var(--jpf-gap); }
+.jpf-no-flex-gap .jpf-picture-source-block > * + * { margin-top: 8px; }
+.jpf-no-flex-gap .jpf-profile-name > * + * { margin-top: 4px; }
+.jpf-no-flex-gap .jpf-pin-entry-container > * + * { margin-top: 2rem; }
+.jpf-no-flex-gap .jpf-form-col > * + * { margin-top: 1.5rem; }
+.jpf-no-flex-gap .jpf-create-profile-container > * + * { margin-top: 1.5rem; }
+.jpf-no-flex-gap .jpf-form-group > * + * { margin-top: 0.5rem; }
+.jpf-no-flex-gap .bonfire-form-group > * + * { margin-top: 0.5rem; }
+.jpf-no-flex-gap .jpf-theme-preview > * + * { margin-top: 10px; }
+.jpf-no-flex-gap .jpf-theme-preview-tiles > * + * { margin-left: 12px; }
+.jpf-no-flex-gap .jpf-theme-grid > * { margin: 0 6px 12px; }
+.jpf-no-flex-gap .jpf-theme-people > * { margin: 0 4px 8px; }
+.jpf-no-flex-gap .jpf-theme-match > * + * { margin-top: var(--jpf-gap); }
+.jpf-no-flex-gap .jpf-theme-match-actions > * { margin: 0 6px 8px; }
+.jpf-no-flex-gap .jpf-choice > * + * { margin-left: 12px; }
+/* .jpf-actions wraps, so a leading margin on every item but the first indented the second
+   row. Margin on both sides and underneath instead, like the other wrapping rows below:
+   6 + 6 is the 12px gap and 12px under stands in for the row gap. */
+.jpf-no-flex-gap .jpf-actions > * { margin: 0 6px 12px; }
+.jpf-no-flex-gap .jpf-theme-option > * + * { margin-top: 8px; }
+.jpf-no-flex-gap .jpf-theme-option-label > * + * { margin-left: 6px; }
+.jpf-no-flex-gap .jpf-library-checklist > * + * { margin-top: 0.5rem; }
+.jpf-no-flex-gap .jpf-libart-list > * + * { margin-top: 6px; }
+.jpf-no-flex-gap .jpf-profile-section-heading > * + * { margin-top: 2px; }
+.jpf-no-flex-gap .jpf-more > summary > * + * { margin-left: 0.7rem; }
+.jpf-no-flex-gap .jpf-inline-row > * { margin: 0 var(--jpf-gap) var(--jpf-gap) 0; }
+.jpf-no-flex-gap .jpf-email-check > * + * { margin-left: 0.5rem; }
+.jpf-no-flex-gap .jpf-viewing-day > * + * { margin-left: var(--jpf-gap); }
+.jpf-no-flex-gap .jpf-viewing-dayname > * + * { margin-left: 0.5rem; }
+.jpf-no-flex-gap .jpf-link-row > * + * { margin-left: var(--jpf-gap); }
+.jpf-no-flex-gap .jpf-more-label > * + * { margin-top: 2px; }
+@media (max-width: 899px) {
+    .jpf-no-flex-gap .jpf-more-body > * + * { margin-top: 1.5rem; }
+}
+/* The same body is a grid from 900px, and a grid has its own gap, so the rule above stops
+   there. A browser with no grid (Chromium 53, webOS 4.5) stays a flex column with no gap,
+   and at TV width is far past 900px: the children touched. Only for a browser with no
+   grid, or webOS 5 would get this margin on top of its grid gap. */
+@supports not (display: grid) {
+    .jpf-no-flex-gap .jpf-more-body > * + * { margin-top: 1.5rem; }
+}
+.jpf-no-flex-gap .jpf-profile-section-body > * + * { margin-top: 1.1rem; }
+.jpf-no-flex-gap .jpf-tag-editor > * + * { margin-top: 8px; }
+
+.jpf-no-flex-gap .profiles-home-header > * + * { margin-left: 0.75rem; }
+.jpf-no-flex-gap .jpf-profile-pin-badge > * + * { margin-left: 4px; }
+.jpf-no-flex-gap .jpf-pin-actions > * + * { margin-left: var(--jpf-gap-lg); }
+.jpf-no-flex-gap .jpf-profile-dialog-actions > * + * { margin-left: var(--jpf-gap); }
+.jpf-no-flex-gap .jpf-dialog-action-buttons > * + * { margin-left: var(--jpf-gap); }
+.jpf-no-flex-gap .jpf-libart-head > * + * { margin-left: var(--jpf-gap); }
+.jpf-no-flex-gap .jpf-library-check-label > * + * { margin-left: 0.6rem; }
+.jpf-no-flex-gap .jpf-profile-section-header > * + * { margin-left: 0.7rem; }
+.jpf-no-flex-gap .jpf-image-upload-btn > * + * { margin-left: 8px; }
+.jpf-no-flex-gap .jpf-device-dropdown-item > * + * { margin-left: 8px; }
+.jpf-no-flex-gap .jpf-tag-chip > * + * { margin-left: 6px; }
+.jpf-no-flex-gap .jpf-tag-input-row > * + * { margin-left: 8px; }
+
+.jpf-no-flex-gap .jpf-image-upload-actions > * { margin: 0 4px 8px; }
+.jpf-no-flex-gap .profiles-grid > * { margin: 0 1.5rem 3rem; }
+.jpf-no-flex-gap .profiles-footer > * {
+    margin: 0 calc(var(--jpf-gap-lg) / 2) var(--jpf-gap-lg);
+}
+.jpf-no-flex-gap .jpf-avatar-color-picker > * {
+    margin: 0 calc(var(--jpf-gap) / 2) var(--jpf-gap);
+}
+.jpf-no-flex-gap .jpf-libart-row > * {
+    margin: 0 calc(var(--jpf-gap) / 2) var(--jpf-gap);
+}
+.jpf-no-flex-gap .jpf-section-inline-header > * { margin: 0 0.25rem 0.5rem; }
+.jpf-no-flex-gap .jpf-image-upload-row > * {
+    margin: 0 calc(var(--jpf-gap) / 2) var(--jpf-gap);
+}
+.jpf-no-flex-gap .jpf-tag-chip-list > * { margin: 0 3px 6px; }
+
+/* Containers whose gap is written inline in the script's markup (R-1227). A style attribute is out of reach of the rules above, so each carries one of these classes too; the inline gap stays for browsers that have it. */
+.jpf-no-flex-gap .jpf-row-gap > * + * { margin-left: var(--jpf-gap); }
+.jpf-no-flex-gap .jpf-row-gap-sm > * + * { margin-left: 8px; }
+.jpf-no-flex-gap .jpf-row-gap-em > * + * { margin-left: 0.4em; }
+.jpf-no-flex-gap .jpf-col-gap > * + * { margin-top: var(--jpf-gap); }
+.jpf-no-flex-gap .jpf-col-gap-sm > * + * { margin-top: 8px; }
+.jpf-no-flex-gap .jpf-col-gap-lg > * + * { margin-top: var(--jpf-gap-lg); }
+.jpf-no-flex-gap .jpf-col-gap-15 > * + * { margin-top: 1.5rem; }
+.jpf-no-flex-gap .jpf-profile-image-upload-container > * + * { margin-top: var(--jpf-gap); }
+/* A wrapping, left-aligned row: a margin after every child, as .jpf-inline-row does. */
+.jpf-no-flex-gap .jpf-pin-edit-group > * { margin: 0 var(--jpf-gap) var(--jpf-gap) 0; }
+/* The join row's children carried margin: 0 !important inline, which a stylesheet cannot override. It lives here now so the fallback below can outrank it. */
+.bonfire-join-row > input,
+.bonfire-join-row > button { margin: 0 !important; }
+.jpf-no-flex-gap .bonfire-join-row > * + * { margin-left: var(--jpf-gap) !important; }
+@media (max-width: 480px) {
+    .jpf-no-flex-gap .bonfire-join-row > * + * { margin-left: 0 !important; margin-top: var(--jpf-gap) !important; }
+}
+
+/* The two gap values that change inside a media query need their fallbacks changed too,
+   and .jpf-profile-dialog-actions also becomes a column there, so its margin must change
+   axis, not just size. Missing this would leave the dialog buttons stacked and touching
+   on a narrow screen (see the sticky rule above). */
+@media (max-width: 480px) {
+    .jpf-no-flex-gap .profiles-grid > * { margin: 0 0.75rem 1.5rem; }
+    .jpf-no-flex-gap .jpf-profile-dialog-actions > * + * {
+        margin-left: 0;
+        margin-top: var(--jpf-gap);
+    }
+}
+@media (max-width: 480px) {
+    .jpf-no-flex-gap .jpf-profile-section-body > * + * { margin-top: 0.95rem; }
+}
+
+/* ── Short screens ────────────────────────────────────────────────
+   A phone on its side is 360 to 430px tall. The title (3rem plus 3rem under it), the
+   gate's padding and the form's 2rem assume a screen at least twice that: at 640x360 the
+   form kept one field above its button row and the row ran 14px off the bottom.
+   Height-based on purpose: a short window is as short at any width. Last before the
+   television block, so it outranks the rules it eases on order, and every selector here
+   is the one the rule it overrides uses (the two-column form is named too, or its 85vh
+   would win on specificity at 900px and wider). Not the 480 / 900 / 1280 width scale,
+   which is for widths. */
+@media (max-height: 500px) {
+    #profiles-gate-overlay {
+        padding-top: 0.75rem;
+        padding-bottom: 0.75rem;
+        padding-top: calc(0.75rem + env(safe-area-inset-top));
+        padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    }
+    .profiles-title {
+        font-size: 1.75rem;
+        font-size: calc(1.75rem * var(--jpf-title-scale));
+        margin-bottom: 0.75rem;
+    }
+    /* The pinned button row follows the gate's padding down (see .jpf-footer-stuck). */
+    @supports (position: sticky) {
+        #profiles-gate-overlay .profiles-footer.jpf-footer-stuck,
+        #profiles-gate-overlay .jpf-onboarding-actions.jpf-footer-stuck {
+            bottom: -0.75rem;
+            bottom: calc(-0.75rem - env(safe-area-inset-bottom));
+            margin-bottom: -0.75rem;
+            margin-bottom: calc(-0.75rem - env(safe-area-inset-bottom));
+        }
+        #profiles-gate-overlay .jpf-onboarding-actions.jpf-footer-stuck {
+            margin-bottom: calc(-0.75rem - var(--jpf-form-pad));
+            margin-bottom: calc(-0.75rem - env(safe-area-inset-bottom) - var(--jpf-form-pad));
+        }
+    }
+    .jpf-create-profile-container,
+    .jpf-create-profile-container.is-two-col {
+        --jpf-form-pad: 1rem;
+        gap: 1rem;
+        max-height: calc(100vh - 5.5rem);
+    }
+    .jpf-create-profile-container > .jpf-profile-dialog-actions {
+        margin-top: 0.25rem;
+        padding-top: 0.5rem;
+        padding-bottom: 0.5rem;
+    }
+}
+
+/* ── Television ───────────────────────────────────────────────────
+   Applied when <html> carries jpf-tv (see applyDeviceClasses). The largest breakpoint
+   in this sheet is min-width: 900px, so a 1920px television at three meters got the
+   layout of a monitor at sixty centimeters.
+
+   Plain pixel values on purpose. This block exists for Chromium 53 and every other TV
+   browser below 79, which drop clamp(). Sizing the TV with the one feature it cannot
+   parse would be the same mistake twice.
+
+   Every selector here carries .jpf-tv and comes after the rules it overrides, so it
+   outranks them on specificity and order. The exception is the keyboard focus ring
+   further down, which has no .jpf-tv and wins by order alone. A rule that is present but
+   outranked has shipped here before. */
+.jpf-tv, .jpf-tv body {
+    /* Declared on body too, because the base tokens at the top are set on :root, body, and a
+       declaration on body beats one on html for everything inside it. On html alone these
+       would change nothing. */
+    --jpf-gap: 20px;
+    --jpf-gap-lg: 2rem;
+}
+.jpf-tv .jpf-profile-card {
+    width: 300px;
+}
+.jpf-tv .jpf-profile-avatar-container {
+    width: 280px;
+    height: 280px;
+}
+.jpf-tv .profiles-grid {
+    gap: 4rem;
+    max-width: none;
+}
+/* The gate's content was capped at 900px on every screen, so a 1920px TV fitted two
+   300px tiles to a row and four profiles became two rows that ran off the bottom (issue
+   #31). Wider rows first; tiles shrink only if that is not enough (fitGateToScreen). */
+.jpf-tv .profiles-modal-content {
+    max-width: 1640px;
+    width: 92%;
+}
+.jpf-no-flex-gap.jpf-tv .profiles-grid > * {
+    margin: 0 2rem 4rem;
+}
+.jpf-tv .jpf-confirm-dialog-content, .jpf-tv .jpf-alert-dialog-content,
+.jpf-tv .jpf-prompt-dialog-content, .jpf-tv .jpf-select-dialog-content,
+.jpf-tv .jpf-libart-dialog-content {
+    max-width: 760px;
+}
+.jpf-tv .profiles-title {
+    font-size: 4rem;
+    font-size: calc(4rem * var(--jpf-title-scale));
+    margin-bottom: 4rem;
+}
+.jpf-tv .jpf-profile-name {
+    font-size: 1.75rem;
+    font-size: calc(1.75rem * var(--jpf-name-scale));
+    margin-top: 1.5rem;
+}
+/* The lines under a name were 0.7 and 0.75rem: 20px at 1080p and 15px at 720p, read from
+   a sofa. The lock badge was 32px on a 280px tile, a dot. And the focused tile drew the
+   same ring as the signed-in one, so the one the remote was on looked signed in. Focus
+   doubles the ring (a border, so it needs no flat twin, and no outline, which Chromium
+   53 draws as a rectangle round a round avatar). */
+.jpf-tv .jpf-profile-viewing,
+.jpf-tv .jpf-profile-current-badge {
+    font-size: 1.1rem;
+}
+.jpf-tv .jpf-profile-lock-indicator {
+    width: 52px;
+    height: 52px;
+    bottom: 12px;
+    right: 12px;
+}
+.jpf-tv .jpf-profile-lock-indicator svg {
+    width: 24px;
+    height: 24px;
+}
+.jpf-tv .jpf-profile-card:focus .jpf-profile-avatar {
+    border-width: calc(var(--jpf-ring-w) * 2);
+}
+.jpf-tv .profiles-btn {
+    font-size: 1.5rem;
+    padding: 16px 36px;
+}
+/* The widths were pixels sized for a monitor at sixty centimeters: a form was 960px of a
+   1920px screen and Settings 560px, a narrow column in a lot of black. In rem they follow
+   jellyfin-web's root (20px at 720p, 27px at 1080p). Set on body as well, because the
+   base rule above sets them there and a variable on body beats one inherited from html.
+   The PIN width stays: those keys are sized for a short row and .jpf-pin-actions scales
+   it itself. */
+.jpf-tv, .jpf-tv body {
+    --jpf-w-form: 36rem;
+    --jpf-w-wide: 56rem;
+}
+/* The picture buttons wrapped to three lines at 1.5rem and the Save bar was 16% of a 720p screen. They are still large, and the bar still thick enough to hit with a remote. */
+.jpf-tv .jpf-image-upload-btn {
+    font-size: 1.25rem;
+    padding: 10px 24px;
+    white-space: nowrap;
+}
+.jpf-tv .jpf-profile-dialog-actions .profiles-btn {
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+.jpf-tv .jpf-create-profile-container > .jpf-profile-dialog-actions {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+/* The PIN screens' button row is capped at --jpf-w-narrow (420px), sized for 1rem
+   buttons. A TV's are 1.5rem with 36px of padding, so two of them plus the gap exceed
+   420px at 1080p and the row wrapped: Cancel over Submit, hard left. 720p and desktop
+   fit, which is why it was only seen on the big screen. */
+.jpf-tv .jpf-pin-actions {
+    max-width: calc(var(--jpf-w-narrow) * 1.6);
+}
+.jpf-tv .jpf-profile-section-title {
+    font-size: 1.6rem;
+}
+.jpf-tv .jpf-profile-section-body {
+    gap: 1.8rem;
+}
+/* The same 1.8rem for a browser with no flex gap (Chromium 53). */
+.jpf-no-flex-gap.jpf-tv .jpf-profile-section-body > * + * { margin-top: 1.8rem; }
+.jpf-tv .jpf-profile-section {
+    padding: 1.6rem 1.5rem;
+}
+/* The form is capped at 75vh (85vh in two columns) and sits under a 4rem title with 4rem
+   below it. At jellyfin-web's 27px root on a 1080p set that is more than the screen: the
+   Save row started 70px below it. Capped instead by what is left after the title and the
+   gate's padding, in rem so it follows the root size (20px at 720p). No overscan margin
+   of Bonfire's own: jellyfin-web adds none on a TV either (padded-left and padded-right
+   are 3.3%), and the gate's 2rem is already 5% of the height. The two-column class is
+   named too, or it would win on specificity. */
+.jpf-tv .jpf-create-profile-container,
+.jpf-tv .jpf-create-profile-container.is-two-col {
+    max-height: calc(100vh - 14rem);
+}
+/* The setup step that is not capped (.jpf-step-tall, above) is not capped here either. */
+.jpf-tv .jpf-onboarding.jpf-step-tall { max-height: none; }
+/* A ring on focus, for a keyboard on a desktop or a phone. Most of these controls said
+   "outline: none" and showed focus as a change of fill, for the primary button #ffb347
+   to #ffc773: the same as hovering, and not findable. After every rule that removes the
+   outline, with the same or higher specificity, so it wins by order; the television list
+   below is higher still and thickens it. The pill's selector carries its id and class
+   because its own focus rule does. The tag chip's remove button is here for the same
+   reason: its :focus rule says outline: none. */
+.jpf-tag-chip-remove:focus,
+.profiles-btn:focus,
+.jpf-color-dot:focus,
+.jpf-avatar-library-item:focus,
+.jpf-library-check-label:focus,
+.jpf-devices-dropdown-trigger:focus,
+#jpf-profile-pin-input:focus, #jpf-master-pin-input:focus, #jpf-main-pin-new:focus, #jpf-pin-reset-new:focus, #jpf-pin-reset-code:focus,
+#profiles-floating-bubble.profiles-floating-fallback:focus {
+    outline: 2px solid var(--jpf-accent);
+    outline-offset: 2px;
+}
+/* Thicker and further out. At three meters a 2px outline 2px from the control is not
+   findable, and finding the focused control is the whole navigation model on a remote.
+   Not the profile card: an outline is a rectangle in Chromium 53 whatever the
+   border-radius, so it boxed a round avatar and its name, and the avatar already carries
+   the ring, glow and scale. */
+.jpf-tv .jpf-color-dot:focus,
+.jpf-tv .jpf-avatar-library-item:focus,
+.jpf-tv .jpf-library-check-label:focus,
+.jpf-tv .jpf-devices-dropdown-trigger:focus,
+.jpf-tv #jpf-profile-pin-input:focus, .jpf-tv #jpf-master-pin-input:focus, .jpf-tv #jpf-main-pin-new:focus,
+.jpf-tv #jpf-pin-reset-new:focus, .jpf-tv #jpf-pin-reset-code:focus,
+.jpf-tv #onboarding-email:focus, .jpf-tv #onboarding-email-code:focus, .jpf-tv #onboarding-profile-name:focus,
+.jpf-tv .jpf-tag-chip-remove:focus,
+.jpf-tv #profiles-floating-bubble:focus,
+.jpf-tv .jpf-profile-section :focus,
+.jpf-tv .profiles-btn:focus,
+.jpf-tv .jpf-choice:focus,
+.jpf-tv .jpf-theme-option:focus,
+.jpf-tv .jpf-theme-person:focus {
+    outline: 4px solid var(--jpf-accent);
+    outline-offset: 4px;
+}
+/* A rule of its own, and that matters. One unparseable selector invalidates the whole
+   comma-separated list (no forgiveness before :is()), so folding this into the list
+   above deleted the thick TV focus ring on the two TV browsers it was written for, while
+   looking correct everywhere it was tested (P4-11). cssbaseline.js now fails on it. */
+.jpf-tv .jpf-profile-section :focus-visible {
+    outline: 4px solid var(--jpf-accent);
+    outline-offset: 4px;
+}
+/* The announcement's dismiss button sits on the gate and the home page, outside every .jpf-profile-section above, and its own focus rule says outline: none with a 2px shadow. */
+.jpf-tv .profiles-announcement-dismiss:focus {
+    outline: 4px solid var(--jpf-accent);
+    outline-offset: 2px;
+}
+
+/* ── The gate, fitted to the screen (issue #31) ───────────────────
+   fitGateToScreen sets --jpf-tile and .jpf-fitted on the gate's content only when the
+   gate would otherwise scroll. Every other screen in the overlay is new markup without
+   the class, so none is resized by it. var() and calc() are both Chromium 49+, so these
+   hold on the Chromium 53 floor the .jpf-tv block is for. */
+/* The routine sets the real size inline. This is what the class means without one, so a var() here is never left with nothing to resolve to. */
+#profiles-gate-overlay .profiles-modal-content.jpf-fitted {
+    --jpf-tile: 140px;
+}
+#profiles-gate-overlay .profiles-modal-content.jpf-fitted .profiles-grid .jpf-profile-avatar-container {
+    width: var(--jpf-tile);
+    height: var(--jpf-tile);
+}
+#profiles-gate-overlay .profiles-modal-content.jpf-fitted .profiles-grid .jpf-profile-card {
+    width: calc(var(--jpf-tile) + 20px);
+}
+#profiles-gate-overlay .profiles-modal-content.jpf-fitted .profiles-grid .jpf-profile-avatar {
+    font-size: calc(var(--jpf-tile) / 2.6);
+}
+/* The lock badge is a fixed 32px (52px on a TV), which on a tile fitted down to 88px sat
+   over the first letter (P2-514). It follows the tile like the letter does: about a
+   quarter of it, in the corner, so the centered letter stays clear. */
+#profiles-gate-overlay .profiles-modal-content.jpf-fitted .jpf-profile-lock-indicator {
+    width: calc(var(--jpf-tile) * 0.25);
+    height: calc(var(--jpf-tile) * 0.25);
+    right: calc(var(--jpf-tile) * 0.03);
+    bottom: calc(var(--jpf-tile) * 0.03);
+}
+#profiles-gate-overlay .profiles-modal-content.jpf-fitted .jpf-profile-lock-indicator svg {
+    width: calc(var(--jpf-tile) * 0.11);
+    height: calc(var(--jpf-tile) * 0.11);
+}
+#profiles-gate-overlay .profiles-modal-content.jpf-fitted .profiles-grid {
+    gap: calc(var(--jpf-tile) / 5);
+}
+/* On a TV the tile could shrink to 120px while the name stayed at 1.75rem (47px at
+   1080p), so a 20-profile household had names wider than their tiles. The name shrinks
+   with the tile, down to the size of the lines under it (--jpf-name-fit, set beside
+   --jpf-tile), and a name still too long is cut to one line with an ellipsis: about
+   eight letters fit a 140px tile at that size. Ellipsis was chosen over smaller text and
+   over a word broken in two. The whole name stays in the markup, so a screen reader says
+   all of it. Not on a phone: there the grid scrolls before it shrinks far, and names wrap. */
+.jpf-tv #profiles-gate-overlay .profiles-modal-content.jpf-fitted .jpf-profile-name {
+    font-size: calc(1.75rem * var(--jpf-name-scale) * var(--jpf-name-fit, 1));
+}
+/* The lines under the name shrink a little with the tile too (--jpf-line-fit, set beside
+   --jpf-name-fit, never below 0.8). At a fixed 1.1rem, "Signed in" was 156px in a 140px
+   tile and broke into "Signed" / "in" when two households shared the screen; "45 min
+   left" and "Time's up" wrapped the same way. What still does not fit is cut with an
+   ellipsis, so a longer translation cannot wrap to a second line. */
+.jpf-tv #profiles-gate-overlay .profiles-modal-content.jpf-fitted .jpf-profile-viewing,
+.jpf-tv #profiles-gate-overlay .profiles-modal-content.jpf-fitted .jpf-profile-current-badge {
+    font-size: calc(1.1rem * var(--jpf-line-fit, 1));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.jpf-tv #profiles-gate-overlay .profiles-modal-content.jpf-fitted .jpf-profile-name > span:first-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.jpf-no-flex-gap #profiles-gate-overlay .profiles-modal-content.jpf-fitted .profiles-grid > * {
+    margin: 0 calc(var(--jpf-tile) / 10) calc(var(--jpf-tile) / 5);
+}
+/* Fitted means space is short, so the gaps around the grid give some back before the tiles do. 4rem above and below on a TV is 170px of a 720px screen. */
+#profiles-gate-overlay .profiles-modal-content.jpf-fitted .profiles-title {
+    margin-top: 0;
+    margin-bottom: calc(var(--jpf-tile) / 6);
+}
+#profiles-gate-overlay .profiles-modal-content.jpf-fitted .profiles-footer {
+    margin-top: calc(var(--jpf-tile) / 6);
+}
+
+/* The fades the script used to write inline (a style attribute cannot be overridden by
+   a media query, so the reduced-motion block below could not reach them). Dialogs fade
+   on opacity; the page fades in after a switch; the gate calms toward the next page's
+   color. Each is skipped below for anyone who asked for less motion. */
+.jpf-fade { transition: opacity 0.15s ease-out; }
+html.jpf-fading { transition: opacity 0.18s ease; }
+#profiles-gate-overlay.jpf-bg-fade { transition: background 0.2s ease; }
+/* The cross-fade between two themes (fadeThemeFrom in profiles.js; THEME_FADE_MS there
+   is this duration, so change the two together). The veil is a copy of the old look,
+   above the new background and under the content (z-index -1, like the pattern layer,
+   after it in the tree), and fades out. Opacity only. Skipped for anyone who asked for
+   less motion, and the script does not draw it. The content is not animated: an
+   animation on .profiles-modal-content here replayed .jpf-anim-fade-in when this one
+   ended. */
+.jpf-theme-veil {
+    position: fixed;
+    top: 0; right: 0; bottom: 0; left: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 1;
+    -webkit-transition: opacity 0.3s ease;
+    transition: opacity 0.3s ease;
+}
+.jpf-theme-veil.is-out { opacity: 0; }
+.jpf-theme-veil-deco {
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+    .jpf-theme-veil { display: none; }
+}
+/* ── The flat look ────────────────────────────────────────────────
+   On a TV that cannot afford it (jpf-flat: a TV browser with no backdrop-filter, so
+   Chromium 75 and older; see _canBlur) the blur and the moving decoration are swapped for
+   flat equivalents. Every feature stays: the same tiles, focus cue and screens. What goes
+   is the blurred shadow behind each, which the software compositor repaints on every
+   focus move.
+
+   Each rule is the selector of the one it replaces with .jpf-flat in front: the same
+   element in the same state, one class heavier, and later in the sheet. They follow the
+   order of the originals, because a state that comes later in the original (current,
+   then hover, then focus) must come later here too. tests/js/flatlook.js finds every blur
+   and loop in this sheet by parsing, and fails on any with no rule here, any outranked,
+   and any rule here that answers to nothing.
+
+   What the shadow said is said another way. A focused tile keeps its scale and ring
+   border; a cut-out picture keeps the four sharp strokes and loses only the soft pass
+   (filter: blur is the expensive part, a hard-edged offset is not); focus on a control
+   keeps its border and, on a TV, the 4px outline above. Frost is not here: it is inside
+   @supports (backdrop-filter), which these browsers do not satisfy, and a theme's
+   drifting pattern is already held off every TV. */
+.jpf-flat .jpf-theme-preview-tile,
+.jpf-flat .profiles-home-section,
+.jpf-flat .jpf-profile-avatar,
+.jpf-flat .jpf-profile-lock-indicator,
+.jpf-flat .jpf-profile-bonfire-indicator,
+.jpf-flat .jpf-profile-card:hover .jpf-profile-avatar,
+.jpf-flat .jpf-profile-card:focus .jpf-profile-avatar,
+.jpf-flat #bonfire-join-input:focus,
+.jpf-flat #profiles-panic-input:focus,
+.jpf-flat .bonfire-kick-btn:focus,
+.jpf-flat .bonfire-kick-btn:hover,
+.jpf-flat #profiles-floating-bubble.profiles-floating-fallback,
+.jpf-flat #profiles-floating-bubble.profiles-floating-fallback:hover,
+.jpf-flat #profiles-floating-bubble.profiles-floating-fallback:focus,
+.jpf-flat .jpf-btn-primary:hover,
+.jpf-flat .jpf-btn-primary:focus,
+.jpf-flat .jpf-btn-secondary:hover,
+.jpf-flat .jpf-btn-secondary:focus,
+.jpf-flat .jpf-create-profile-container,
+.jpf-flat .jpf-form-group input:focus,
+.jpf-flat .jpf-form-group select:focus,
+.jpf-flat .bonfire-form-group input[type="email"]:focus,
+.jpf-flat .jpf-library-check-label:focus input,
+.jpf-flat .jpf-library-check-label:hover input,
+.jpf-flat .jpf-devices-dropdown-list {
+    box-shadow: none;
+}
+/* Alone, as every :focus-within is: Chromium 53 cannot parse it and drops the whole list. */
+.jpf-flat .jpf-profile-card:focus-within .jpf-profile-avatar {
+    box-shadow: none;
+}
+/* The one original that says !important, so this has to. */
+.jpf-flat .jpf-devices-dropdown-trigger:focus {
+    box-shadow: none !important;
+}
+/* The preview swatch's shadow goes, and the theme's focus frame on its first tile (a hard
+   ring, not a shadow) is put back: the rule above would otherwise tie with
+   .jpf-theme-preview-tile:first-child on specificity and win on order. */
+.jpf-flat .jpf-theme-preview-tile:first-child {
+    box-shadow: 0 0 0 var(--jpf-ring-w) var(--jpf-ring);
+}
+.jpf-flat .profiles-title,
+.jpf-flat .jpf-theme-preview-name {
+    text-shadow: none;
+}
+.jpf-flat .profiles-home-icon,
+.jpf-flat .profiles-home-icon.bonfire-icon-color {
+    filter: none;
+}
+.jpf-flat .jpf-anim-fade-in {
+    animation: none;
+}
+.jpf-flat .jpf-profile-avatar.is-transparent img,
+.jpf-flat .jpf-profile-avatar-overlay-svg {
+    filter: none;
+}
+.jpf-flat .jpf-profile-card.is-current .jpf-profile-avatar.is-transparent img {
+    filter:
+        drop-shadow(3px 0 0 var(--jpf-accent))
+        drop-shadow(-3px 0 0 var(--jpf-accent))
+        drop-shadow(0 3px 0 var(--jpf-accent))
+        drop-shadow(0 -3px 0 var(--jpf-accent));
+}
+.jpf-flat .jpf-profile-card:hover .jpf-profile-avatar.is-transparent img,
+.jpf-flat .jpf-profile-card:focus .jpf-profile-avatar.is-transparent img {
+    filter:
+        drop-shadow(3px 0 0 var(--jpf-ring))
+        drop-shadow(-3px 0 0 var(--jpf-ring))
+        drop-shadow(0 3px 0 var(--jpf-ring))
+        drop-shadow(0 -3px 0 var(--jpf-ring));
+}
+.jpf-flat .jpf-profile-card:focus-within .jpf-profile-avatar.is-transparent img {
+    filter:
+        drop-shadow(3px 0 0 var(--jpf-ring))
+        drop-shadow(-3px 0 0 var(--jpf-ring))
+        drop-shadow(0 3px 0 var(--jpf-ring))
+        drop-shadow(0 -3px 0 var(--jpf-ring));
+}
+/* Nothing eases between states on these either; the focus scale itself stays. */
+.jpf-flat .jpf-profile-card .jpf-profile-avatar,
+.jpf-flat .profiles-btn {
+    transition: none;
+}
+
+/* Phones: a thumb is about 44px (P2-510, P2-511). Buttons and fields were 40px, checkbox
+   rows 26px with an 18px box, the color dots 36px. After the rules they correct, so equal
+   specificity resolves here; the checkbox rule is !important because the base one is. */
+@media (max-width: 480px) {
+    .profiles-btn,
+    .jpf-form-group input[type="text"],
+    .jpf-form-group input[type="email"],
+    .jpf-form-group input[type="password"],
+    .bonfire-form-group input[type="text"],
+    .bonfire-form-group input[type="email"],
+    .jpf-form-group select,
+    .jpf-devices-dropdown-trigger,
+    .jpf-tag-input {
+        min-height: 44px;
+        box-sizing: border-box;
+    }
+    .jpf-library-check-label {
+        min-height: 44px;
+        box-sizing: border-box;
+    }
+    .jpf-library-check-label input {
+        width: 22px !important;
+        height: 22px !important;
+    }
+    /* 44px dots in a 4px gap fill the row the same as 36px in 12px did. */
+    .jpf-color-dot { width: 44px; height: 44px; }
+    .jpf-avatar-color-picker { gap: 4px; }
+}
+/* The same floor off a phone: on a desktop window the signed-in and time-left lines under
+   a tile were 10.4 and 11.2px (0.75rem of a 13.9px root). A TV sets its own size above. */
+.jpf-profile-viewing,
+.jpf-profile-current-badge {
+    font-size: 12px;
+}
+/* Phones: nothing a person has to read is under 12px. Hints and section subtitles were
+   10.8 and 11.2px, the signed-in, PIN and time-left lines under a tile 10.1 and 10.8px,
+   each a fraction of a root that is itself small on a phone. 0.85rem is 12.2px at
+   jellyfin-web's phone root. The theme picker's miniature of the switcher is a picture
+   of a screen and is left alone. */
+@media (max-width: 480px) {
+    .jpf-profile-section-subtitle,
+    .jpf-form-hint,
+    .jpf-more-hint,
+    .jpf-libart-explainer,
+    .jpf-theme-option-tag,
+    .jpf-theme-preview-name,
+    .jpf-profile-current-badge,
+    .jpf-profile-viewing,
+    .jpf-profile-pin-badge {
+        font-size: 0.85rem;
+    }
+}
+
+/* Reduced motion (2.0). Short fades and a gentle focus scale are the default; a person
+   who asked for less gets none. Focus stays findable by its ring and border. The spinner
+   stays on purpose: it is the only sign that a tap registered. Last in the sheet, and
+   !important on transform because the hover and focus scale come from theme blocks
+   written after this sheet. */
+@media (prefers-reduced-motion: reduce) {
+    .jpf-anim-fade-in { animation: none; }
+    .jpf-profile-card .jpf-profile-avatar, .jpf-color-dot, .jpf-avatar-library-item, .profiles-btn,
+    #profiles-gate-overlay, .jpf-alert-dialog-content, .jpf-fade, html.jpf-fading { transition: none !important; }
+    .jpf-profile-card:hover .jpf-profile-avatar, .jpf-profile-card:focus .jpf-profile-avatar,
+    .jpf-color-dot:hover, .jpf-color-dot:focus, .jpf-avatar-library-item:hover, .jpf-avatar-library-item:focus,
+    .profiles-btn:hover, .profiles-btn:focus { transform: none !important; }
+}

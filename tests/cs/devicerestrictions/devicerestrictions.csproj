@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Which build of the plugin this harness loads, and therefore which runtime it
+         must itself run on: a net9 harness cannot load the net10 assembly. Defaults to
+         net9.0, the one that ships. tests/run.sh cs10 runs the whole set against the
+         other one. -->
+    <BonfireTfm Condition="'$(BonfireTfm)' == ''">net9.0</BonfireTfm>
+    <TargetFramework>$(BonfireTfm)</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AssemblyName>devicerestrictionsharness</AssemblyName>
+    <RootNamespace>devicerestrictionsharness</RootNamespace>
+    <RollForward>LatestMajor</RollForward>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Jellyfin.Common" Version="10.11.5" />
+    <PackageReference Include="Jellyfin.Model" Version="10.11.5" />
+    <!-- IDeviceManager, in PublicUserInjector.ResolveHousehold's signature: the derived-id
+         section asks the real sign-in list whether a restricted profile is offered. -->
+    <PackageReference Include="Jellyfin.Controller" Version="10.11.5" />
+  </ItemGroup>
+  <!-- Deliberately NO <Reference> to Jellyfin.Profiles. Everything here goes through
+       reflection on a path chosen at run time, and a project reference would put a copy
+       of the plugin in this harness's output directory: Assembly.LoadFrom then returns
+       that already-loaded copy instead of the file it was handed, because the identity
+       matches. The harness passed against a build carrying the bug for exactly that
+       reason, which is the failure mode BONFIRE_DLL exists to rule out. -->
+</Project>
