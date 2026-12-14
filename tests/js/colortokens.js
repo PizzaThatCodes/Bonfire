@@ -42,8 +42,6 @@ const ALLOWED = {
     '.profiles-maintenance { background }': 'the fallback if the theme has not set its background yet',
     '.jpf-profile-card.is-switching .jpf-profile-avatar-container::after { border-top-color }':
         'the spinner over a picture darkened to 40%, whatever the theme',
-    '.profiles-home-icon { filter }': "the flame's own orange glow: a brand colour, kept off the warning token on purpose",
-    '.profiles-home-icon.bonfire-icon-color { filter }': "the flame's own orange glow: a brand colour",
     '.jpf-profile-avatar.is-transparent img { filter }': 'a black shadow under a cut-out picture, which is dark on any theme',
     '.jpf-profile-card.is-current .jpf-profile-avatar.is-transparent img { filter }': 'the same black shadow, current tile',
     '.jpf-profile-avatar-overlay-svg { filter }': 'a black shadow behind the pencil over a darkened picture',
@@ -52,7 +50,6 @@ const ALLOWED = {
     '.jpf-btn-danger { background }': 'a fixed red under white text; --jpf-danger is a light coral on dark themes and white on it is under 3:1',
     '.jpf-btn-danger { color }': 'white on the red fill of a delete button',
     '.jpf-btn-danger:hover,\n.jpf-btn-danger:focus { background }': 'the hover of that same fixed red',
-    '.jpf-btn-primary:hover,\n.jpf-btn-primary:focus { border-color }': 'a light edge on the accent fill',
     '.jpf-image-upload-preview { color }': "a profile's initial on that profile's own colour",
     '#profiles-floating-bubble.profiles-floating-fallback { color }': "the fallback pill sits on jellyfin-web's page, not on Bonfire's"
 };

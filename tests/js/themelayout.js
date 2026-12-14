@@ -205,8 +205,11 @@ async function main() {
                         // so only an unfitted pair has to differ.
                         // Fitted, a size is the largest that fits, which is all that can be
                         // asked of it: large tiles take more room, so they may fit a little
-                        // smaller than medium ones that never needed fitting.
-                        ok(where + ': small <= medium <= large', s.w <= md.w + 0.5 && (lg.fitted || md.w <= lg.w + 0.5),
+                        // smaller than medium ones that never needed fitting. The same for
+                        // small against medium when both were fitted: each is shrunk to the
+                        // same largest-that-fits size, and which of the two the fit lands a
+                        // pixel larger on is when it ran, not the size class.
+                        ok(where + ': small <= medium <= large', ((s.fitted && md.fitted) || s.w <= md.w + 0.5) && (lg.fitted || md.w <= lg.w + 0.5),
                             [s, md, lg].map(x => R(x.w) + (x.fitted ? ' fitted' : '')).join(' / '));
                         if (!s.fitted && !md.fitted) ok(where + ': small is smaller than medium', s.w < md.w - 1, R(s.w) + ' vs ' + R(md.w));
                         if (!md.fitted && !lg.fitted) ok(where + ': large is larger than medium', lg.w > md.w + 1, R(lg.w) + ' vs ' + R(md.w));

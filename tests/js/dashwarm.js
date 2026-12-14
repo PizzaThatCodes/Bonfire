@@ -4,8 +4,8 @@
  *
  * It used to borrow the theme's --accent (Jellyfin blue) for buttons, tabs and focus rings,
  * with status colours chosen for a dark page. The owner chose the warm Bonfire theme
- * (Web/themes/bonfire.json) for it, fixed. Its accent, #ffb347, is built for a dark page and
- * is 1.9:1 on white, so the light dashboard theme needs a darker ember from the same family.
+ * (Web/themes/bonfire.json) for it, fixed. Its accent, #e8a33d, is built for a dark page and
+ * is 2.2:1 on white, so the light dashboard theme needs a darker ember from the same family.
  * This checks one pair at a time: every text or control against every ground it can sit on,
  * in each theme. Nothing is averaged; a failing pair is named.
  *

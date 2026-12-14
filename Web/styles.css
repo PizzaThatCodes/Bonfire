@@ -155,7 +155,7 @@
 .jpf-choice {
     display: flex; gap: var(--jpf-gap); text-align: left; padding: 16px;
     border-radius: var(--jpf-r-md); cursor: pointer; box-sizing: border-box;
-    border: 2px solid var(--jpf-card-border);
+    border: 1px solid var(--jpf-card-border);
     background: var(--jpf-card-bg);
 }
 .jpf-choice:hover,
@@ -223,7 +223,7 @@
     display: flex; flex-direction: column; gap: 8px;
     padding: 8px;
     border-radius: var(--jpf-r-md);
-    border: 2px solid var(--jpf-card-border);
+    border: 1px solid var(--jpf-card-border);
     background: var(--jpf-card-bg);
     color: var(--jpf-text-1);
     font: inherit;
@@ -412,7 +412,7 @@
     overflow: hidden;
     background: var(--jpf-surface-2);
     cursor: pointer;
-    transition: border-color 0.15s ease, transform 0.15s ease;
+    transition: border-color 0.15s ease;
 }
 .jpf-avatar-library-item img {
     width: 100%; height: 100%; object-fit: cover; display: block;
@@ -420,7 +420,6 @@
 .jpf-avatar-library-item:hover,
 .jpf-avatar-library-item:focus {
     border-color: var(--jpf-accent);
-    transform: scale(1.06);
     outline: none;
 }
 
@@ -502,9 +501,9 @@ body.profiles-no-scroll [id*="spinner"] {
     margin: auto;
 }
 .profiles-title {
-    font-size: 3rem;
-    font-size: calc(3rem * var(--jpf-title-scale));
-    font-weight: var(--jpf-title-weight); margin-bottom: 3rem;
+    font-size: 2.5rem;
+    font-size: calc(2.5rem * var(--jpf-title-scale));
+    font-weight: var(--jpf-title-weight); margin-bottom: 2rem;
     text-shadow: var(--jpf-title-shadow); letter-spacing: var(--jpf-title-spacing);
 }
 /* The server's logo, top right (1.7.2). Absolute on the gate, which is the scroll box,
@@ -548,7 +547,8 @@ body.profiles-no-scroll [id*="spinner"] {
     margin-bottom: 0.6rem; padding: 0.7rem 0.9rem;
     border-radius: var(--jpf-r-md);
     background: var(--jpf-surface-2);
-    border-left: 4px solid var(--jpf-accent);
+    border: 1px solid var(--jpf-border-1);
+    border-left: 2px solid var(--jpf-accent);
     color: var(--jpf-text-1);
     font-size: 1rem; line-height: 1.45;
 }
@@ -568,14 +568,14 @@ body.profiles-no-scroll [id*="spinner"] {
     min-width: 2.75rem; min-height: 2.75rem;
 }
 .profiles-announcement-dismiss:hover,
-.profiles-announcement-dismiss:focus { opacity: 1; background: var(--jpf-surface-2); outline: none; box-shadow: 0 0 0 2px var(--jpf-accent); }
+.profiles-announcement-dismiss:focus { opacity: 1; background: var(--jpf-surface-2); outline: none; box-shadow: 0 0 0 2px var(--jpf-accent-a40); }
 /* Requests for more time, a row above the tiles. Each is a real button, so Enter and a
    remote's OK open it. Margins and theme tokens only; no flex gap, no grid. */
 .profiles-time-requests { width: 100%; max-width: 720px; margin: 0 auto 1.5rem; text-align: left; }
 .profiles-time-request {
     display: flex; align-items: center; width: 100%; box-sizing: border-box;
     margin: 0 0 0.6rem; padding: 0.7rem 0.9rem; cursor: pointer; text-align: left;
-    border: none; border-left: 4px solid var(--jpf-accent); border-radius: var(--jpf-r-md);
+    border: 1px solid var(--jpf-border-1); border-left: 2px solid var(--jpf-accent); border-radius: var(--jpf-r-md);
     background: var(--jpf-surface-2); color: var(--jpf-text-1);
     font: inherit; font-size: 1rem; line-height: 1.45;
 }
@@ -588,7 +588,7 @@ body.profiles-no-scroll [id*="spinner"] {
 .profiles-time-request-when { margin-left: 0.5rem; color: var(--jpf-text-2); font-size: 0.9rem; }
 .profiles-time-request-action { flex: none; margin-left: 0.8rem; color: var(--jpf-accent); font-weight: 700; }
 .profiles-time-request:hover,
-.profiles-time-request:focus { outline: none; box-shadow: 0 0 0 2px var(--jpf-accent); }
+.profiles-time-request:focus { outline: none; box-shadow: 0 0 0 2px var(--jpf-accent-a50); }
 .jpf-tv .profiles-time-request:focus { outline: 4px solid var(--jpf-accent); outline-offset: 2px; box-shadow: none; }
 /* Closed for maintenance. A strip on the sign-in screen and for administrators; the
    whole page for anyone else signed in, whose requests are all refused. Above the gate. */
@@ -619,7 +619,7 @@ body.profiles-no-scroll [id*="spinner"] {
 .profiles-maintenance .profiles-btn { margin: 1.5rem 0.4rem 0; }
 .profiles-home-section {
     width: 100%;
-    margin-bottom: 2.5rem;
+    margin-bottom: 1.5rem;
     background: var(--jpf-section-bg);
     border: var(--jpf-section-border);
     border-radius: var(--jpf-r-lg);
@@ -632,13 +632,13 @@ body.profiles-no-scroll [id*="spinner"] {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    margin-bottom: 1.75rem;
-    padding-bottom: 0.75rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.65rem;
     border-bottom: var(--jpf-section-rule);
 }
 /* Bonfire's mark, an svg in currentColor. Sized in em so the font-size rules written for
    the glyph it replaced still apply; the baseline offset keeps a heading from shifting.
-   text-shadow does nothing on an svg, so the glow is a drop-shadow. */
+   Flat: no glow behind it, so it reads as part of the heading rather than a sticker on it. */
 .jpf-mark {
     display: inline-block;
     width: 1em; height: 1em;
@@ -648,23 +648,22 @@ body.profiles-no-scroll [id*="spinner"] {
 }
 /* Your own Bonfire: a warm amber flame. */
 .profiles-home-icon {
-    font-size: 1.8rem;
+    font-size: 1.2rem;
     color: var(--jpf-warn);
-    filter: drop-shadow(0 2px 10px rgba(255, 153, 0, 0.35));
 }
 /* A linked household's Bonfire: deeper ember, so two groups read as different without a second mark. */
 .profiles-home-icon.bonfire-icon-color {
     color: var(--jpf-flame-deep);
-    filter: drop-shadow(0 2px 10px rgba(255, 85, 0, 0.3));
 }
 .profiles-home-title {
-    font-size: 1.5rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--jpf-text-1);
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--jpf-text-2);
 }
 .profiles-grid {
-    display: flex; flex-wrap: wrap; gap: 3rem; justify-content: center; width: 100%;
+    display: flex; flex-wrap: wrap; gap: 2rem; justify-content: center; width: 100%;
     max-width: var(--jpf-w-wide); margin: 0 auto;
 }
 /* Cards were a fixed 140px, so on a desktop they sat in a thin band and on a TV they
@@ -691,7 +690,7 @@ body.profiles-no-scroll [id*="spinner"] {
 }
 /* Touch has no hover, so without this the first feedback is the page changing a second or two later. */
 .jpf-profile-card:active .jpf-profile-avatar-container {
-    transform: scale(0.95);
+    transform: scale(0.97);
 }
 
 @keyframes jpfSpin {
@@ -779,7 +778,7 @@ body.profiles-no-scroll [id*="spinner"] {
     display: flex; align-items: center; justify-content: center;
     font-size: 3.5rem; font-weight: bold; text-transform: uppercase;
     box-shadow: var(--jpf-avatar-shadow);
-    transition: transform 0.3s cubic-bezier(0.165, 0.84, 0.44, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+    transition: transform 0.18s ease-out, box-shadow 0.18s ease-out, border-color 0.18s ease-out;
     border: var(--jpf-ring-w) solid transparent;
 }
 /* The profile you are already in. Since the avatar color no longer paints the border, an accent ring means one thing. */
@@ -985,7 +984,7 @@ body.profiles-no-scroll [id*="spinner"] {
     width: 32px; height: 32px; display: flex;
     align-items: center; justify-content: center;
     pointer-events: none;
-    box-shadow: 0 4px 10px var(--jpf-shadow-3);
+    box-shadow: 0 1px 2px var(--jpf-shadow-2);
     border: 1.5px solid var(--jpf-border-3);
     z-index: 10;
 }
@@ -997,7 +996,7 @@ body.profiles-no-scroll [id*="spinner"] {
     width: 32px; height: 32px; display: flex;
     align-items: center; justify-content: center;
     pointer-events: none;
-    box-shadow: 0 4px 10px var(--jpf-shadow-3);
+    box-shadow: 0 1px 2px var(--jpf-shadow-2);
     border: 1.5px solid var(--jpf-border-3);
     z-index: 10;
 }
@@ -1014,16 +1013,16 @@ body.profiles-no-scroll [id*="spinner"] {
 }
 #profiles-panic-input:focus {
     border-color: var(--jpf-accent); outline: none;
-    box-shadow: 0 0 10px var(--jpf-accent-a40);
+    box-shadow: 0 0 0 1px var(--jpf-accent-a18);
 }
 #bonfire-join-input:focus {
     border-color: var(--jpf-accent); outline: none;
-    box-shadow: 0 0 10px var(--jpf-accent-a40);
+    box-shadow: 0 0 0 1px var(--jpf-accent-a18);
 }
 .bonfire-kick-btn:focus, .bonfire-kick-btn:hover {
     background-color: var(--jpf-danger-deep) !important;
     outline: none;
-    box-shadow: 0 0 10px var(--jpf-danger-a40);
+    box-shadow: 0 0 0 1px var(--jpf-danger-a25);
 }
 .jpf-profile-card.jpf-manage-mode:hover .jpf-profile-avatar {
     transform: scale(var(--jpf-hover-scale));
@@ -1036,7 +1035,7 @@ body.profiles-no-scroll [id*="spinner"] {
 
 /* PIN Status Badges */
 .jpf-profile-pin-badge {
-    font-size: 0.75rem; margin-top: 4px; padding: 2px 8px; border-radius: var(--jpf-r-md);
+    font-size: 0.75rem; margin-top: 4px; padding: 2px 8px; border-radius: var(--jpf-r-sm);
     font-weight: 600; display: inline-flex; align-items: center; gap: 4px;
     /* Same reason as .jpf-profile-name above: an inline-flex box sizes to its text and can sit wider than the card. */
     max-width: 100%;
@@ -1071,7 +1070,6 @@ body.profiles-no-scroll [id*="spinner"] {
 }
 #profiles-floating-bubble.profiles-floating-fallback:hover,
 #profiles-floating-bubble.profiles-floating-fallback:focus {
-    transform: scale(1.08) translateY(-2px);
     box-shadow: 0 8px 20px var(--jpf-shadow-3);
     outline: none;
 }
@@ -1282,12 +1280,12 @@ body.profiles-no-scroll [id*="spinner"] {
 
 /* Button Styling */
 .profiles-btn {
-    padding: 10px 24px; border: 1.5px solid transparent; border-radius: var(--jpf-btn-radius);
+    padding: 10px 24px; border: 1px solid transparent; border-radius: var(--jpf-btn-radius);
     font-weight: 600; font-size: 1rem; cursor: pointer;
     /* One case and one spacing per theme, for every button. The theme's secondary buttons used to set these alone, so BACK sat beside a sentence-case Unlock. */
     text-transform: var(--jpf-btn2-case);
     letter-spacing: var(--jpf-btn2-spacing);
-    transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 .profiles-btn:disabled {
     opacity: 0.55;
@@ -1300,8 +1298,8 @@ body.profiles-no-scroll [id*="spinner"] {
 }
 .jpf-btn-primary:hover,
 .jpf-btn-primary:focus {
-    background-color: var(--jpf-accent-hover); border-color: rgba(255, 255, 255, 0.4);
-    box-shadow: 0 0 12px var(--jpf-accent-a50); transform: translateY(-1px);
+    background-color: var(--jpf-accent-hover);
+    box-shadow: 0 1px 2px var(--jpf-shadow-2);
     outline: none;
 }
 .jpf-btn-secondary {
@@ -1435,7 +1433,7 @@ body.profiles-no-scroll [id*="spinner"] {
    open, where loud red is right. */
 .jpf-btn-danger-quiet {
     background: transparent; color: var(--jpf-danger-quiet);
-    border: 1.5px solid var(--jpf-danger-a40);
+    border: 1px solid var(--jpf-danger-a40);
 }
 .jpf-btn-danger-quiet:hover,
 .jpf-btn-danger-quiet:focus {
@@ -1474,7 +1472,7 @@ body.profiles-no-scroll [id*="spinner"] {
 @media (max-width: 480px) {
     .profiles-title {
         font-size: 2.2rem;
-        margin-bottom: 2rem;
+        margin-bottom: 1.5rem;
     }
     .profiles-home-section {
         padding: 1.25rem 1rem;
@@ -1556,23 +1554,22 @@ body.profiles-no-scroll [id*="spinner"] {
 .jpf-form-group input:focus, .jpf-form-group select:focus,
 .bonfire-form-group input[type="email"]:focus {
     border-color: var(--jpf-accent); outline: none;
-    box-shadow: 0 0 10px var(--jpf-accent-a40);
+    box-shadow: 0 0 0 1px var(--jpf-accent-a18);
 }
 .jpf-avatar-color-picker {
     display: flex; flex-wrap: wrap; gap: var(--jpf-gap);
 }
 .jpf-color-dot {
     width: 32px; height: 32px; border-radius: 50%; cursor: pointer;
-    border: 2px solid transparent; transition: transform 0.2s ease, border-color 0.2s ease;
+    border: 2px solid transparent; transition: border-color 0.15s ease;
 }
 .jpf-color-dot:hover,
 .jpf-color-dot:focus {
     border-color: var(--jpf-text-2);
-    transform: scale(1.1);
     outline: none;
 }
 .jpf-color-dot.active {
-    border-color: var(--jpf-text-1); transform: scale(1.1);
+    border-color: var(--jpf-text-1);
 }
 /* No max-height, for the same reason as .jpf-libart-list below. Capped at 140px it showed
    about four of a real server's twenty libraries in a box that scrolled inside a form
@@ -1715,7 +1712,7 @@ body.profiles-no-scroll [id*="spinner"] {
     outline: none;
 }
 .jpf-library-check-label:focus input, .jpf-library-check-label:hover input {
-    box-shadow: 0 0 8px var(--jpf-accent-a60);
+    box-shadow: 0 0 0 1px var(--jpf-accent-a18);
 }
 /* ── Titled sections in the create/edit forms ───────────────────── */
 .jpf-profile-section {
@@ -2214,13 +2211,14 @@ body.profiles-no-scroll [id*="spinner"] {
     pointer-events: none;
 }
 
-/* Keyframe Animations */
+/* Keyframe Animations: a plain fade, no scale or travel, so a screen opening
+   does not bounce in at the reader. */
 .jpf-anim-fade-in {
-    animation: fadeIn 0.4s cubic-bezier(0.165, 0.84, 0.44, 1) forwards;
+    animation: fadeIn 0.25s ease-out forwards;
 }
 @keyframes fadeIn {
-    from { opacity: 0; transform: scale(0.96) translateY(10px); }
-    to { opacity: 1; transform: scale(1) translateY(0); }
+    from { opacity: 0; }
+    to { opacity: 1; }
 }
 
 /* Devices Dropdown Styles */
@@ -2247,7 +2245,7 @@ body.profiles-no-scroll [id*="spinner"] {
 .jpf-devices-dropdown-trigger:focus {
     outline: none;
     border-color: var(--jpf-accent) !important;
-    box-shadow: 0 0 10px var(--jpf-accent-a50) !important;
+    box-shadow: 0 0 0 1px var(--jpf-accent-a18) !important;
 }
 /* background-color, not background: the shorthand would reset the chevron in this element's background-image. */
 .jpf-devices-dropdown-trigger:hover {
@@ -2414,7 +2412,7 @@ body.profiles-no-scroll [id*="spinner"] {
 .jpf-no-flex-gap .jpf-tag-input-row > * + * { margin-left: 8px; }
 
 .jpf-no-flex-gap .jpf-image-upload-actions > * { margin: 0 4px 8px; }
-.jpf-no-flex-gap .profiles-grid > * { margin: 0 1.5rem 3rem; }
+.jpf-no-flex-gap .profiles-grid > * { margin: 0 1rem 2rem; }
 .jpf-no-flex-gap .profiles-footer > * {
     margin: 0 calc(var(--jpf-gap-lg) / 2) var(--jpf-gap-lg);
 }
@@ -2540,7 +2538,7 @@ body.profiles-no-scroll [id*="spinner"] {
     height: 280px;
 }
 .jpf-tv .profiles-grid {
-    gap: 4rem;
+    gap: 3rem;
     max-width: none;
 }
 /* The gate's content was capped at 900px on every screen, so a 1920px TV fitted two
@@ -2551,7 +2549,7 @@ body.profiles-no-scroll [id*="spinner"] {
     width: 92%;
 }
 .jpf-no-flex-gap.jpf-tv .profiles-grid > * {
-    margin: 0 2rem 4rem;
+    margin: 0 1.5rem 3rem;
 }
 .jpf-tv .jpf-confirm-dialog-content, .jpf-tv .jpf-alert-dialog-content,
 .jpf-tv .jpf-prompt-dialog-content, .jpf-tv .jpf-select-dialog-content,
@@ -2559,9 +2557,9 @@ body.profiles-no-scroll [id*="spinner"] {
     max-width: 760px;
 }
 .jpf-tv .profiles-title {
-    font-size: 4rem;
-    font-size: calc(4rem * var(--jpf-title-scale));
-    margin-bottom: 4rem;
+    font-size: 3.25rem;
+    font-size: calc(3.25rem * var(--jpf-title-scale));
+    margin-bottom: 2.5rem;
 }
 .jpf-tv .jpf-profile-name {
     font-size: 1.75rem;
@@ -2872,10 +2870,6 @@ html.jpf-fading { transition: opacity 0.18s ease; }
 .jpf-flat .profiles-title,
 .jpf-flat .jpf-theme-preview-name {
     text-shadow: none;
-}
-.jpf-flat .profiles-home-icon,
-.jpf-flat .profiles-home-icon.bonfire-icon-color {
-    filter: none;
 }
 .jpf-flat .jpf-anim-fade-in {
     animation: none;

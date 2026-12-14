@@ -203,7 +203,7 @@ check('the admin warning keeps its caution colour', (() => {
 
 console.log();
 console.log('── Shape and spacing are tokenised ───────────────────────────');
-for (const t of ['--jpf-r-sm: 6px', '--jpf-r-md: 12px', '--jpf-r-lg: 20px',
+for (const t of ['--jpf-r-sm: 4px', '--jpf-r-md: 8px', '--jpf-r-lg: 12px',
                  '--jpf-gap: 12px', '--jpf-gap-lg: 1.25rem',
                  '--jpf-w-narrow: 420px', '--jpf-w-form: 560px', '--jpf-w-wide: 960px']) {
     // Bonfire's corners are in its theme block; the gaps and widths, which no theme

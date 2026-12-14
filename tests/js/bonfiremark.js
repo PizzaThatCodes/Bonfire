@@ -9,8 +9,7 @@
  *
  *   - Each heading's mark is an svg with a size, and its fill resolves to that theme's
  *     --jpf-warn (your household) or --jpf-flame-deep (a linked one).
- *   - It keeps its glow (a drop-shadow, since text-shadow does nothing on an svg), and the
- *     glow is gone under .jpf-flat.
+ *   - It is flat: no glow behind it, on any television either.
  *   - The card badge and the Settings entry draw the svg, and the dashboard's header does too.
  *   - No element left in the picker, Settings or the dashboard header draws the Material flame.
  *   - The viewBox crops nothing: drawn large, the flame and both log ends sit inside it.
@@ -160,10 +159,10 @@ async function main() {
                 ok(who + ': the heading mark is an svg', x.tag === 'svg', x.tag);
                 ok(who + ': it is visible and has a size', x.w > 4 && x.h > 4 && x.display !== 'none' && x.visibility !== 'hidden', x.w + 'x' + x.h);
                 ok(who + ': its fill is ' + (x.linked ? '--jpf-flame-deep' : '--jpf-warn'), x.fill === x.want, x.fill + ' vs ' + x.want);
-                ok(who + ': it keeps a drop-shadow glow', flameLike(x.filter), x.filter);
+                ok(who + ': it is flat, with no glow behind it', !flameLike(x.filter), x.filter);
             });
             ok(theme + ': the linked heading is the linked one', h.rows.length === 2 && h.rows[0].linked === false && h.rows[1].linked === true);
-            ok(theme + ': .jpf-flat removes the glow from both', h.flat.length === 2 && h.flat.every(f => f === 'none'), JSON.stringify(h.flat));
+            ok(theme + ': .jpf-flat leaves it flat too', h.flat.length === 2 && h.flat.every(f => f === 'none'), JSON.stringify(h.flat));
             ok(theme + ': the card badge is an svg with a size', !!h.badge && h.badge.tag === 'svg' && h.badge.w > 4 && h.badge.h > 4, JSON.stringify(h.badge));
             ok(theme + ': the badge is white', !!h.badge && h.badge.fill === 'rgb(255, 255, 255)', h.badge && h.badge.fill);
             ok(theme + ': the Material flame is gone from the picker', h.left.length === 0, h.left.join(' | '));

@@ -247,7 +247,7 @@ const odd = copy(handFile);
 odd.fontFamily = 'Zzyzx Display';
 const oddImp = importAs(odd);
 ok('a font Bonfire does not have keeps the base font, and is named', !!oddImp && oddImp.font === 'Zzyzx Display' &&
-    at(oddImp.draft, 'type.font.family') === 'Outfit');
+    at(oddImp.draft, 'type.font.family') === 'Inter');
 const noGlow = copy(handFile);
 noGlow.borders.focusGlow = [];
 delete noGlow.textGlow;

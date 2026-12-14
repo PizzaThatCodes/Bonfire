@@ -5,19 +5,19 @@
        buttons, tabs, headings, links and focus rings, plus three status colors that stay
        apart from it. Jellyfin's background, surfaces and text are left alone.
 
-       These are the dark dashboard theme's. The ember (#ffb347) is 1.9:1 on white, so the
+       These are the dark dashboard theme's. The ember (#e8a33d) is 2.2:1 on white, so the
        light themes get a darker ember from the same family in the block below. jellyfin-web
        sets a data-theme attribute on <html> (src/scripts/themeManager.js); appletv is its
        second light scheme. Tints are plain rgba, not color-mix, so there is one value to
        read. tests/js/dashwarm.js measures every pair. */
     #profilesConfigurationPage {
-        --jpf-accent: #ffb347;          /* text, tab underline, button fill */
-        --jpf-accent-hover: #ffc773;    /* button fill under the pointer or focus */
-        --jpf-accent-ink: #2b1704;      /* the label on an accent fill: bonfire.json onAccent */
-        --jpf-ring: #ffc773;            /* focus rings */
-        --jpf-accent-tint: rgba(255, 179, 71, 0.12);
-        --jpf-accent-tint-hover: rgba(255, 179, 71, 0.22); /* a secondary button under the pointer or focus */
-        --jpf-accent-line: rgba(255, 179, 71, 0.35);
+        --jpf-accent: #e8a33d;          /* text, tab underline, button fill */
+        --jpf-accent-hover: #f0ae4a;    /* button fill under the pointer or focus */
+        --jpf-accent-ink: #1c1204;      /* the label on an accent fill: bonfire.json onAccent */
+        --jpf-ring: #f0ae4a;            /* focus rings */
+        --jpf-accent-tint: rgba(232, 163, 61, 0.12);
+        --jpf-accent-tint-hover: rgba(232, 163, 61, 0.22); /* a secondary button under the pointer or focus */
+        --jpf-accent-line: rgba(232, 163, 61, 0.35);
         /* Distinct from the accent and from each other. Warn is yellow, not orange:
            #ff9900 was one step from the ember. */
         --jpf-good: #51cf66;

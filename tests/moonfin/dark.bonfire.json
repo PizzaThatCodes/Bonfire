@@ -14,12 +14,12 @@
     "text1": "#f0f7f4",
     "text2": "#f0f7f4bf",
     "text3": "#f0f7f499",
-    "surface1": "#ffffff08",
-    "surface2": "#ffffff0f",
-    "surface3": "#ffffff1c",
-    "border1": "#ffffff14",
-    "border2": "#ffffff26",
-    "border3": "#ffffff42",
+    "surface1": "#ffffff06",
+    "surface2": "#ffffff0a",
+    "surface3": "#ffffff14",
+    "border1": "#ffffff0f",
+    "border2": "#ffffff1f",
+    "border3": "#ffffff33",
     "panel": "#16282a",
     "ring": "#9be8cf",
     "name": "#f0f7f4",
@@ -34,9 +34,9 @@
   },
   "shape": {
     "radius": {
-      "small": 6,
-      "medium": 12,
-      "large": 20
+      "small": 4,
+      "medium": 8,
+      "large": 12
     },
     "avatar": {
       "kind": "square",
@@ -45,10 +45,10 @@
     "ringWidth": 4,
     "button": {
       "kind": "pill",
-      "radius": 12
+      "radius": 6
     },
     "input": {
-      "radius": 10
+      "radius": 6
     }
   },
   "type": {
@@ -58,8 +58,8 @@
     },
     "title": {
       "weight": 600,
-      "spacing": 0,
-      "scale": 1.05
+      "spacing": -0.01,
+      "scale": 1
     },
     "name": {
       "weight": 500,
@@ -68,16 +68,16 @@
     },
     "button": {
       "case": "none",
-      "spacing": 0.01,
+      "spacing": 0,
       "weight": 600
     }
   },
   "depth": {
     "avatar": {
       "x": 0,
-      "y": 10,
-      "blur": 26,
-      "opacity": 0.5
+      "y": 2,
+      "blur": 10,
+      "opacity": 0.35
     },
     "title": {
       "x": 0,
@@ -88,7 +88,7 @@
     "sheet": null
   },
   "focus": {
-    "scale": 1.06,
+    "scale": 1.03,
     "glow": {
       "x": 0,
       "y": 8,
@@ -118,17 +118,17 @@
       }
     },
     "addTile": {
-      "fill": "#ffffff0a",
+      "fill": "#ffffff06",
       "border": {
-        "width": 2,
-        "style": "dashed",
-        "color": "#ffffff40"
+        "width": 1,
+        "style": "solid",
+        "color": "#ffffff2e"
       },
-      "text": "#ffd9a8",
-      "focusFill": "#ffb34726"
+      "text": "#ffffffb3",
+      "focusFill": "#ffffff14"
     },
     "card": {
-      "fill": "#ffffff08",
+      "fill": "#ffffff06",
       "line": "#ffffff2e"
     },
     "sheet": {

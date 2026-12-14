@@ -47,7 +47,6 @@ const ALLOWED = {
             'the spinner over a picture darkened to 40%, whatever the theme',
         '.jpf-btn-danger': 'white on the red fill of a delete button',
         '.jpf-btn-danger.is-busy::after': "the busy arc on that same red fill",
-        '.jpf-btn-primary:hover,\n.jpf-btn-primary:focus': 'a light edge on the accent fill',
         '.jpf-image-upload-preview': "a profile's initial on that profile's own colour",
         '#profiles-floating-bubble.profiles-floating-fallback':
             "the fallback pill sits on jellyfin-web's page, not on Bonfire's",
